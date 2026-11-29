@@ -21,26 +21,25 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            quizGiveUpResults,
+            speedRunMatchMap,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var quizGiveUpResults: BuildNote {
+    var speedRunMatchMap: BuildNote {
         BuildNote(
-            commit: "4a644595",
-            title: "Quiz: Give Up Shows Results",
+            commit: "a5b512e9",
+            title: "Multiplayer: Same Speed Run Map",
             howToTest: """
-                Start a quiz, answer a question or two, then tap the close button and Give Up. You land on the \
-                results: the questions you didn't reach count as missed, and XP comes only from right answers. \
-                Give Up before answering anything still just closes.
+                Both phones need this build. Host a match, pick Speed Run, and set Show Map under Game. The \
+                guest's lobby says With map or No map, and both phones race with the same choice.
                 """,
-            systemImage: "flag.checkered",
-            color: DesignSystem.Color.blue
+            systemImage: "map.fill",
+            color: DesignSystem.Color.pink
         ) {
-            go.open(.quiz)
+            go.open(.multiplayer)
         }
     }
 }
