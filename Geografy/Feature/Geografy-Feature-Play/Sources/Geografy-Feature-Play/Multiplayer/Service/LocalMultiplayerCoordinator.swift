@@ -51,39 +51,14 @@ public final class LocalMultiplayerCoordinator {
     var mapPuzzleContinent: Country.Continent? { didSet { shareSettings() } }
     var mapPuzzleQuestionCount: QuestionCount = .ten { didSet { shareSettings() } }
     var wordSearchTheme: WordSearchTheme = .countries { didSet { shareSettings() } }
+    /// Starts from the host's own Speed Run choice.
+    var speedRunShowsMap = UserDefaults.standard.bool(forKey: SpeedRunMap.storageKey) { didSet { shareSettings() } }
 
-    /// The countries a Pin Drop match finds, in order, chosen by the host.
     /// What the host picked for a game other than a quiz.
     private(set) var gameSetup: LocalGameSetup?
     private var opponentScoredRounds: Set<Int> = []
     private var hasFinishedRounds = false
     private var opponentHasFinishedRounds = false
-
-    var activeGame: LocalGame {
-        isHost ? game : matchConfig?.game ?? game
-    }
-
-    var activePinDropConfiguration: PinDropConfiguration {
-        isHost ? pinDropConfiguration : matchConfig?.pinDrop ?? pinDropConfiguration
-    }
-
-    /// The quiz being played: the host's own choice, or the settings the host sent.
-    var activeQuizType: QuizType {
-        isHost ? quizType : matchConfig?.quizType ?? quizType
-    }
-
-    var activeDifficulty: QuizDifficulty {
-        isHost ? difficulty : matchConfig?.difficulty ?? difficulty
-    }
-
-    /// The quiz's region, which a Speed Run races through too.
-    var activeRegion: QuizRegion {
-        isHost ? region : matchConfig?.region ?? region
-    }
-
-    var activeMapPuzzleContinent: Country.Continent? {
-        isHost ? mapPuzzleContinent : matchConfig?.mapPuzzleContinent
-    }
 
     private let countryDataService: CountryDataService
     private let geoJSONCache: GeoJSONCache
@@ -515,7 +490,8 @@ private extension LocalMultiplayerCoordinator {
             comparisonMetric: comparisonMetric,
             mapPuzzleContinent: mapPuzzleContinent,
             mapPuzzleQuestionCount: mapPuzzleQuestionCount,
-            wordSearchTheme: wordSearchTheme
+            wordSearchTheme: wordSearchTheme,
+            speedRunShowsMap: speedRunShowsMap
         )
     }
 

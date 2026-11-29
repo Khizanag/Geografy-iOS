@@ -41,7 +41,20 @@ struct LocalGameSetupTests {
         #expect(game.isRace == (game == .speedRun || game == .wordSearch))
     }
 
-    static func config(game: LocalGame) -> PeerMessage.MatchConfig {
+    @Test("The host's Speed Run map choice reaches the other phone", arguments: [true, false])
+    func speedRunMapRoundTrip(showsMap: Bool) throws {
+        let message = PeerMessage.startGame(config: Self.config(game: .speedRun, speedRunShowsMap: showsMap), setup: .speedRun)
+
+        let decoded = try PeerMessage.decode(from: message.encode())
+
+        guard case let .startGame(config, .speedRun) = decoded else {
+            Issue.record("Expected a Speed Run start")
+            return
+        }
+        #expect(config.speedRunShowsMap == showsMap)
+    }
+
+    static func config(game: LocalGame, speedRunShowsMap: Bool = false) -> PeerMessage.MatchConfig {
         PeerMessage.MatchConfig(
             game: game,
             pinDrop: PinDropConfiguration(region: .world),
@@ -52,7 +65,8 @@ struct LocalGameSetupTests {
             comparisonMetric: .population,
             mapPuzzleContinent: nil,
             mapPuzzleQuestionCount: .ten,
-            wordSearchTheme: .countries
+            wordSearchTheme: .countries,
+            speedRunShowsMap: speedRunShowsMap
         )
     }
 }

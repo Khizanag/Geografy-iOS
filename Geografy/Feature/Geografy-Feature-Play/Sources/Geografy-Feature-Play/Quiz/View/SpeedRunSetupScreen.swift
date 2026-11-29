@@ -100,18 +100,7 @@ private extension SpeedRunSetupScreen {
             SectionHeaderView(title: "Game")
                 .id(SetupSection.game)
             CardView {
-                Toggle(isOn: $showsMap.animation()) {
-                    VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                        Text("Show Map")
-                            .font(DesignSystem.Font.body)
-                            .foregroundStyle(DesignSystem.Color.textPrimary)
-                        Text("Each country fills in on the map as you name it")
-                            .font(DesignSystem.Font.caption)
-                            .foregroundStyle(DesignSystem.Color.textSecondary)
-                    }
-                }
-                .tint(color)
-                .padding(DesignSystem.Spacing.md)
+                SpeedRunMapToggle(isOn: $showsMap)
             }
         }
     }

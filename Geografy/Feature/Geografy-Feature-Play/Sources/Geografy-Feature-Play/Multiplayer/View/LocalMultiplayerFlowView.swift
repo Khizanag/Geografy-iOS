@@ -64,7 +64,11 @@ private extension LocalMultiplayerFlowView {
                 matchCountryCodes: coordinator.pinDropCountryCodes
             )
         case .speedRun:
-            SpeedRunSessionScreen(region: coordinator.activeRegion, match: coordinator)
+            SpeedRunSessionScreen(
+                region: coordinator.activeRegion,
+                match: coordinator,
+                matchShowsMap: coordinator.activeSpeedRunShowsMap
+            )
         case .wordSearch:
             if let puzzle = coordinator.wordSearchPuzzle {
                 WordSearchGameScreen(theme: puzzle.theme, match: coordinator, matchPuzzle: puzzle)

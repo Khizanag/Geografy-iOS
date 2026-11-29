@@ -19,8 +19,10 @@ public struct SpeedRunSessionScreen: View {
     public let region: QuizRegion
     /// Set when racing another phone; the match's own result screen and Give Up then replace the solo ones.
     let match: (any LocalMatch)?
+    /// The host's map choice in a match, so both phones race with the same help.
+    let matchShowsMap: Bool?
 
-    @AppStorage(SpeedRunMap.storageKey) private var showsMap = false
+    @AppStorage(SpeedRunMap.storageKey) private var storedShowsMap = false
 
     @State var targetCountries: [Country] = []
     @State private var nameIndex = SpeedRunNameIndex(countries: [])
@@ -46,13 +48,14 @@ public struct SpeedRunSessionScreen: View {
 
     // MARK: - Init
     public init(region: QuizRegion) {
-        self.init(region: region, match: nil)
+        self.init(region: region, match: nil, matchShowsMap: nil)
     }
 
     /// Plays a multiplayer race when `match` is set: reports each named country and gives no solo rewards.
-    init(region: QuizRegion, match: (any LocalMatch)?) {
+    init(region: QuizRegion, match: (any LocalMatch)?, matchShowsMap: Bool?) {
         self.region = region
         self.match = match
+        self.matchShowsMap = matchShowsMap
     }
 
     // MARK: - Body
@@ -84,6 +87,10 @@ public struct SpeedRunSessionScreen: View {
 
 // MARK: - Subviews
 private extension SpeedRunSessionScreen {
+    var showsMap: Bool {
+        matchShowsMap ?? storedShowsMap
+    }
+
     var mainContent: some View {
         Group {
             if isFinished {

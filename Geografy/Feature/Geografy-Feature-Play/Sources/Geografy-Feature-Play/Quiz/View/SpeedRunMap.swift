@@ -87,3 +87,25 @@ private extension SpeedRunMap {
         outline = await ContinentOutline.puzzleOutline(for: region.continent, shapes: shapes)
     }
 }
+
+/// Speed Run's map switch, the same in its own setup and in a match's lobby.
+struct SpeedRunMapToggle: View {
+    // MARK: - Properties
+    @Binding var isOn: Bool
+
+    // MARK: - Body
+    var body: some View {
+        Toggle(isOn: $isOn.animation()) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
+                Text("Show Map", bundle: .module)
+                    .font(DesignSystem.Font.body)
+                    .foregroundStyle(DesignSystem.Color.textPrimary)
+                Text("Each country fills in on the map as you name it", bundle: .module)
+                    .font(DesignSystem.Font.caption)
+                    .foregroundStyle(DesignSystem.Color.textSecondary)
+            }
+        }
+        .tint(DesignSystem.Color.pink)
+        .padding(DesignSystem.Spacing.md)
+    }
+}

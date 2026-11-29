@@ -290,7 +290,13 @@ private extension LocalMultiplayerLobbyScreen {
                 bundle: .module
             )
         case .speedRun:
-            return String(localized: "\(config.region.displayName) · First to name them all wins", bundle: .module)
+            let map = config.speedRunShowsMap
+                ? String(localized: "With map", bundle: .module)
+                : String(localized: "No map", bundle: .module)
+            return String(
+                localized: "\(config.region.displayName) · \(map) · First to name them all wins",
+                bundle: .module
+            )
         case .wordSearch:
             let theme = config.wordSearchTheme.rawValue
             return String(localized: "\(theme) · First to find them all wins", bundle: .module)

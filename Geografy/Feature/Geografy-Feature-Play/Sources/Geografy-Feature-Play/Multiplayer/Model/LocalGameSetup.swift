@@ -7,7 +7,7 @@ public enum LocalGameSetup: Codable {
     case pinDrop(countryCodes: [String])
     /// The country each round highlights, with its answers in the order they're shown.
     case mapPuzzle(rounds: [MapPuzzleRound])
-    /// The region comes with the match's settings; there's nothing else to share.
+    /// The region and the map choice come with the match's settings; there's nothing else to share.
     case speedRun
     case wordSearch(WordSearchPuzzle)
 }

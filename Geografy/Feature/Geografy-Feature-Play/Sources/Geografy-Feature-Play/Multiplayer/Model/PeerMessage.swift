@@ -38,6 +38,8 @@ extension PeerMessage {
         public let mapPuzzleContinent: Country.Continent?
         public let mapPuzzleQuestionCount: QuestionCount
         public let wordSearchTheme: WordSearchTheme
+        /// Whether Speed Run shows the map, so both phones race with the same help.
+        public let speedRunShowsMap: Bool
     }
 }
 

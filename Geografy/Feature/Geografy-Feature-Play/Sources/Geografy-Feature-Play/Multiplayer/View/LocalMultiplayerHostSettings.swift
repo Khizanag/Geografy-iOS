@@ -91,9 +91,15 @@ private extension LocalMultiplayerHostSettings {
         }
     }
 
+    @ViewBuilder
     var speedRunSettings: some View {
         settingsSection("Region") {
             RegionPicker(selectedRegion: $coordinator.region, color: LocalMultiplayerEntryScreen.color)
+        }
+        settingsSection("Game") {
+            CardView {
+                SpeedRunMapToggle(isOn: $coordinator.speedRunShowsMap)
+            }
         }
     }
 
