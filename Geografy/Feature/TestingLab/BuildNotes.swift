@@ -21,42 +21,26 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            multiplayerFromSetup,
-            multiplayerRoundResults,
+            speedRunMapZoom,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var multiplayerFromSetup: BuildNote {
+    var speedRunMapZoom: BuildNote {
         BuildNote(
-            commit: "e7a0cad7",
-            title: "Multiplayer From Any Game",
+            commit: "26a2145b",
+            title: "Speed Run: Zoom the Map",
             howToTest: """
-                Open any game's setup, such as Speed Run on Europe, and tap the two-person button beside Start. \
-                Host Game opens the lobby on that game with the same settings.
+                Turn on Show Map in Speed Run's setup and start a run. Pinch the map to zoom, drag to move \
+                around, and double-tap to zoom in or back out. The button at the map's corner shows the whole \
+                map again. The keyboard stays up the whole time.
                 """,
-            systemImage: "person.2.fill",
-            color: DesignSystem.Color.teal
+            systemImage: "plus.magnifyingglass",
+            color: DesignSystem.Color.pink
         ) {
             go.open(.speedRun)
-        }
-    }
-
-    var multiplayerRoundResults: BuildNote {
-        BuildNote(
-            commit: "56fcab7c",
-            title: "Multiplayer: Who Got What",
-            howToTest: """
-                Both phones need this build. Finish a match in any game. Below the scores, every country, \
-                question, pin, or word is grouped into Missed by Both, Only You, Only your friend, and Both of \
-                You. Pin Drop groups by whose pin was closer and shows both scores.
-                """,
-            systemImage: "list.bullet",
-            color: DesignSystem.Color.teal
-        ) {
-            go.open(.multiplayer)
         }
     }
 }
