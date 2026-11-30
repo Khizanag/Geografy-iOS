@@ -21,23 +21,40 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            speedRunMatchMap,
+            multiplayerFromSetup,
+            multiplayerRoundResults,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var speedRunMatchMap: BuildNote {
+    var multiplayerFromSetup: BuildNote {
         BuildNote(
-            commit: "a5b512e9",
-            title: "Multiplayer: Same Speed Run Map",
+            commit: "e7a0cad7",
+            title: "Multiplayer From Any Game",
             howToTest: """
-                Both phones need this build. Host a match, pick Speed Run, and set Show Map under Game. The \
-                guest's lobby says With map or No map, and both phones race with the same choice.
+                Open any game's setup, such as Speed Run on Europe, and tap the two-person button beside Start. \
+                Host Game opens the lobby on that game with the same settings.
                 """,
-            systemImage: "map.fill",
-            color: DesignSystem.Color.pink
+            systemImage: "person.2.fill",
+            color: DesignSystem.Color.teal
+        ) {
+            go.open(.speedRun)
+        }
+    }
+
+    var multiplayerRoundResults: BuildNote {
+        BuildNote(
+            commit: "56fcab7c",
+            title: "Multiplayer: Who Got What",
+            howToTest: """
+                Both phones need this build. Finish a match in any game. Below the scores, every country, \
+                question, pin, or word is grouped into Missed by Both, Only You, Only your friend, and Both of \
+                You. Pin Drop groups by whose pin was closer and shows both scores.
+                """,
+            systemImage: "list.bullet",
+            color: DesignSystem.Color.teal
         ) {
             go.open(.multiplayer)
         }
