@@ -21,26 +21,43 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            speedRunMapZoom,
+            mapPuzzleZoom,
+            continentMenu,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var speedRunMapZoom: BuildNote {
+    var mapPuzzleZoom: BuildNote {
         BuildNote(
-            commit: "26a2145b",
-            title: "Speed Run: Zoom the Map",
+            commit: "d124fa1c",
+            title: "Map Puzzle: Zoom the Map",
             howToTest: """
-                Turn on Show Map in Speed Run's setup and start a run. Pinch the map to zoom, drag to move \
+                Start a Map Puzzle on a crowded continent such as Europe. Pinch the map to zoom, drag to move \
                 around, and double-tap to zoom in or back out. The button at the map's corner shows the whole \
-                map again. The keyboard stays up the whole time.
+                map again, and the next country starts with the whole map.
                 """,
             systemImage: "plus.magnifyingglass",
-            color: DesignSystem.Color.pink
+            color: DesignSystem.Color.purple
         ) {
-            go.open(.speedRun)
+            go.open(.mapPuzzle)
+        }
+    }
+
+    var continentMenu: BuildNote {
+        BuildNote(
+            commit: "176e3995",
+            title: "Continent Menus",
+            howToTest: """
+                In Timeline, open the continent filter: All Continents sits above a line, and every icon is the \
+                colour of its name, even after you pick a continent. Countries and Favorites' filter menus show \
+                the same Continent choices.
+                """,
+            systemImage: "globe.americas",
+            color: DesignSystem.Color.indigo
+        ) {
+            go.open(.timeline)
         }
     }
 }
