@@ -21,43 +21,27 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            mapPuzzleZoom,
-            continentMenu,
+            multiplayerReconnect,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var mapPuzzleZoom: BuildNote {
+    var multiplayerReconnect: BuildNote {
         BuildNote(
-            commit: "d124fa1c",
-            title: "Map Puzzle: Zoom the Map",
+            commit: "56386527",
+            title: "Multiplayer: Stays Connected",
             howToTest: """
-                Start a Map Puzzle on a crowded continent such as Europe. Pinch the map to zoom, drag to move \
-                around, and double-tap to zoom in or back out. The button at the map's corner shows the whole \
-                map again, and the next country starts with the whole map.
+                Host a Speed Run with the map on and join from the other phone. The match no longer drops a few \
+                seconds in. To test a drop, turn on Airplane Mode on one phone mid-game: both show Reconnecting \
+                and the game pauses. Turn it off again: the phones find each other and the game carries on, \
+                scores included. Joining also tries a few times before it says it couldn't.
                 """,
-            systemImage: "plus.magnifyingglass",
-            color: DesignSystem.Color.purple
+            systemImage: "antenna.radiowaves.left.and.right",
+            color: DesignSystem.Color.teal
         ) {
-            go.open(.mapPuzzle)
-        }
-    }
-
-    var continentMenu: BuildNote {
-        BuildNote(
-            commit: "176e3995",
-            title: "Continent Menus",
-            howToTest: """
-                In Timeline, open the continent filter: All Continents sits above a line, and every icon is the \
-                colour of its name, even after you pick a continent. Countries and Favorites' filter menus show \
-                the same Continent choices.
-                """,
-            systemImage: "globe.americas",
-            color: DesignSystem.Color.indigo
-        ) {
-            go.open(.timeline)
+            go.open(.multiplayer)
         }
     }
 }
