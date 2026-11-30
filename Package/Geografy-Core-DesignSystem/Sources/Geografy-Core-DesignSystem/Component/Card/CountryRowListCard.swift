@@ -9,17 +9,22 @@ public struct CountryRowListCard: View {
     private let countries: [Country]
     private let open: (Country) -> Void
     private let remove: ((Country) -> Void)?
+    private let subtitle: ((Country) -> String?)?
 
     // MARK: - Init
-    /// - Parameter remove: Takes a country out of the list; nil for a list it can't leave.
+    /// - Parameters:
+    ///   - remove: Takes a country out of the list; nil for a list it can't leave.
+    ///   - subtitle: A line under a country's name, such as a score.
     public init(
         _ countries: [Country],
         open: @escaping (Country) -> Void,
-        remove: ((Country) -> Void)? = nil
+        remove: ((Country) -> Void)? = nil,
+        subtitle: ((Country) -> String?)? = nil
     ) {
         self.countries = countries
         self.open = open
         self.remove = remove
+        self.subtitle = subtitle
     }
 
     // MARK: - Body
@@ -32,7 +37,7 @@ public struct CountryRowListCard: View {
             Button {
                 open(country)
             } label: {
-                CountryListRow(country: country) { RowChevron() }
+                CountryListRow(country: country, subtitle: subtitle?(country)) { RowChevron() }
                     .rowListCardRow()
             }
             .buttonStyle(PressButtonStyle())

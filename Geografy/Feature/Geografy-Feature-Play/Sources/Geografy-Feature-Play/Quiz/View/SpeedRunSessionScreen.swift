@@ -342,7 +342,7 @@ private extension SpeedRunSessionScreen {
 
     /// The country's place in the region sorted by code, which both phones agree on whatever their language.
     func matchRound(for country: Country) -> Int {
-        targetCountries.map(\.code).sorted().firstIndex(of: country.code) ?? 0
+        MatchRound.speedRunOrder(of: targetCountries).firstIndex(of: country.code) ?? 0
     }
 
     /// Return only arrives when nothing matched, so it explains why and keeps the keyboard up.

@@ -28,7 +28,14 @@ public struct LocalMultiplayerResultScreen: View {
                     .symbolEffect(.bounce, value: reduceMotion ? false : appeared)
                     .accessibilityHidden(true)
             },
-            stats: { scores }
+            stats: { scores },
+            details: {
+                MatchRoundSections(
+                    rounds: coordinator.matchRounds,
+                    game: coordinator.activeGame,
+                    opponentName: opponentName
+                )
+            }
         )
         .screenBackground()
         .onAppear { awardXPOnce() }

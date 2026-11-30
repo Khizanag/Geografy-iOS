@@ -56,14 +56,16 @@ public final class LocalMultiplayerCoordinator {
 
     /// What the host picked for a game other than a quiz.
     private(set) var gameSetup: LocalGameSetup?
-    private var opponentScoredRounds: Set<Int> = []
+    /// Points per round, this player's and the other's, so the result can say who got each one.
+    private(set) var playerRoundPoints: [Int: Int] = [:]
+    private(set) var opponentRoundPoints: [Int: Int] = [:]
     private var hasFinishedRounds = false
     private var opponentHasFinishedRounds = false
 
-    private let countryDataService: CountryDataService
+    let countryDataService: CountryDataService
     private let geoJSONCache: GeoJSONCache
-    private var opponentAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
-    private var playerAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
+    private(set) var opponentAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
+    private(set) var playerAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
     private var countdownTask: Task<Void, Never>?
     private var advanceTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
@@ -252,9 +254,10 @@ private extension LocalMultiplayerCoordinator {
         beginCountdown()
     }
 
+    /// A race can end on this phone while the other's last find is still on its way, so it still counts then.
     func handleRoundScored(_ round: Int, points: Int) {
-        guard state == .playing, !opponentScoredRounds.contains(round) else { return }
-        opponentScoredRounds.insert(round)
+        guard state == .playing || state == .finished, opponentRoundPoints[round] == nil else { return }
+        opponentRoundPoints[round] = points
         opponentScore += points
     }
 
@@ -509,7 +512,8 @@ private extension LocalMultiplayerCoordinator {
         xpAwarded = false
         isReady = false
         gameSetup = nil
-        opponentScoredRounds = []
+        playerRoundPoints = [:]
+        opponentRoundPoints = [:]
         hasFinishedRounds = false
         opponentHasFinishedRounds = false
         rematchRequested = false
@@ -525,11 +529,12 @@ extension LocalMultiplayerCoordinator: LocalMatch {
     }
 
     func hasOpponentScored(round: Int) -> Bool {
-        opponentScoredRounds.contains(round)
+        opponentRoundPoints[round] != nil
     }
 
     func didScore(round: Int, points: Int) {
         guard state == .playing else { return }
+        playerRoundPoints[round] = points
         playerScore += points
         sessionManager.send(.roundScored(round: round, points: points))
     }
