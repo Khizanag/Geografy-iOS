@@ -50,6 +50,8 @@ A game's setup page starts a match too: the two-person button beside Start (`Mul
 
 Both phones play the same game. Every setting that changes play travels in the match's settings, the host picks it in the lobby, and the guest's lobby names it; a match screen never reads a choice saved on its own phone, such as Speed Run's Show Map, which once showed the map to the host and not the guest.
 
+At the owner's word, a dropped link pauses a match instead of ending it. Both phones cover the game with "Reconnecting to" the other player, the game's clock and input stop, the host takes back only that player, and the guest rejoins without a tap; once back, each phone repeats what it played meanwhile and the game picks up where it stopped. Only after a minute apart does the match end as lost. The phones send each other a keepalive every second, since an idle peer-to-peer link drops on iOS 26, and a phone silent for eight seconds counts as gone. From a Speed Run whose link dropped two seconds in, while neither player had named a country yet.
+
 ### Article 108: one card corner
 
 Every card and callout has the one card corner, `DesignSystem.CornerRadius.card` (24 pt), so cards side by side on a page always match: `CardView` has no corner of its own to pass. A callout or banner is the shared `Callout`, system glass tinted in its tone, never a fill and a border drawn on the spot. A panel inside a card takes `CornerRadius.nested(inset:)`, so its curve runs parallel to the card's. From the Profile screen, whose banner, cards, and statistics tiles had three different corners.

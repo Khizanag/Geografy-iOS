@@ -6,37 +6,14 @@ import SwiftUI
 /// offers the same role again, so a host can wait for someone new and a guest can look for another game.
 struct LocalMultiplayerEndingView: View {
     // MARK: - Properties
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     let coordinator: LocalMultiplayerCoordinator
 
     // MARK: - Body
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.lg) {
-            PulsingCirclesView(icon: icon, isAnimating: !reduceMotion, color: LocalMultiplayerEntryScreen.color)
-                .accessibilityHidden(true)
-
-            VStack(spacing: DesignSystem.Spacing.xs) {
-                Text(title)
-                    .font(DesignSystem.Font.title2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(DesignSystem.Color.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Text(message)
-                    .font(DesignSystem.Font.subheadline)
-                    .foregroundStyle(DesignSystem.Color.textSecondary)
-            }
-            .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, DesignSystem.Spacing.md)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .screenBackground()
-        .navigationTitle("Multiplayer")
-        .navigationBarTitleDisplayMode(.inline)
-        .bottomActionBar { buttons }
-        .onAppear {
-            AccessibilityNotification.Announcement(title).post()
-        }
+        MultiplayerNoticeView(icon: icon, title: title, message: message)
+            .navigationTitle("Multiplayer")
+            .navigationBarTitleDisplayMode(.inline)
+            .bottomActionBar { buttons }
     }
 }
 

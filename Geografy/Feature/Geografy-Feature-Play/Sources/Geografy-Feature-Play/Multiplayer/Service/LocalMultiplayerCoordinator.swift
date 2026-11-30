@@ -39,6 +39,8 @@ public final class LocalMultiplayerCoordinator {
     /// The other player left after the result, so a rematch can't happen.
     private(set) var opponentLeftAfterMatch = false
     private(set) var ending: LocalMatchEnding?
+    /// The link dropped mid-match: the game is paused while the phones find each other again.
+    private(set) var isReconnecting = false
 
     public var quizType: QuizType = .flagQuiz { didSet { shareSettings() } }
     public var region: QuizRegion = .world { didSet { shareSettings() } }
@@ -59,17 +61,19 @@ public final class LocalMultiplayerCoordinator {
     /// Points per round, this player's and the other's, so the result can say who got each one.
     private(set) var playerRoundPoints: [Int: Int] = [:]
     private(set) var opponentRoundPoints: [Int: Int] = [:]
-    private var hasFinishedRounds = false
+    private(set) var hasFinishedRounds = false
     private var opponentHasFinishedRounds = false
 
     let countryDataService: CountryDataService
-    private let geoJSONCache: GeoJSONCache
+    let geoJSONCache: GeoJSONCache
     private(set) var opponentAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
     private(set) var playerAnswers: [Int: (optionID: UUID, timeSpent: TimeInterval)] = [:]
     private var countdownTask: Task<Void, Never>?
     private var advanceTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
     private var questionTimerTask: Task<Void, Never>?
+    private var reconnectTask: Task<Void, Never>?
+    private var joinAttempts = 0
     private var isAdvancing = false
     private var xpAwarded = false
 
@@ -102,10 +106,10 @@ extension LocalMultiplayerCoordinator {
         switch game {
         case .quiz: break
         case .mapPuzzle:
-            startMapPuzzleMatch()
+            startWhenReady { await $0.makeMapPuzzleSetup() }
             return
         case .pinDrop:
-            startPinDropMatch()
+            startWhenReady { await $0.makePinDropSetup() }
             return
         case .speedRun:
             start(.speedRun)
@@ -147,6 +151,7 @@ extension LocalMultiplayerCoordinator {
     public func joinHost(_ peerID: MCPeerID) {
         guard joiningPeer == nil else { return }
         joiningPeer = peerID
+        joinAttempts = 1
         failedJoinName = nil
         sessionManager.invitePeer(peerID)
     }
@@ -235,10 +240,10 @@ private extension LocalMultiplayerCoordinator {
         case .timedOut(let index): handleOpponentTimeout(index)
         case .advanceToNext(let index): handleAdvance(index)
         case let .matchFinished(hostScore, guestScore): handleMatchFinished(hostScore, guestScore)
-        case .rematchRequest: handleRematchRequest()
-        case .rematchAccepted: resetForRematch()
-        case .rematchDeclined: handleRematchDeclined()
+        case .rematchRequest, .rematchAccepted, .rematchDeclined: handleRematchMessage(message)
         case .disconnecting: handleOpponentGone(saidGoodbye: true)
+        case let .resync(rounds, finished): handleResync(rounds, finishedRounds: finished)
+        case .keepAlive: break
         }
     }
 
@@ -277,6 +282,15 @@ private extension LocalMultiplayerCoordinator {
         opponent?.isReady = true
     }
 
+    func handleRematchMessage(_ message: PeerMessage) {
+        switch message {
+        case .rematchRequest: handleRematchRequest()
+        case .rematchAccepted: resetForRematch()
+        case .rematchDeclined: handleRematchDeclined()
+        default: break
+        }
+    }
+
     func handleRematchRequest() {
         guard state == .finished else { return }
         // Both asked at once: that's a yes from each side.
@@ -307,7 +321,7 @@ private extension LocalMultiplayerCoordinator {
     }
 
     func handleOpponentAnswer(_ questionIndex: Int, optionID: UUID) {
-        guard state == .playing, questionIndex == currentIndex else { return }
+        guard state == .playing, questionIndex == currentIndex, !opponentHasAnswered else { return }
         opponentHasAnswered = true
         opponentAnswers[questionIndex] = (optionID, 0)
 
@@ -320,13 +334,13 @@ private extension LocalMultiplayerCoordinator {
     }
 
     func handleOpponentTimeout(_ questionIndex: Int) {
-        guard state == .playing, questionIndex == currentIndex else { return }
+        guard state == .playing, questionIndex == currentIndex, !opponentHasAnswered else { return }
         opponentHasAnswered = true
         if isHost, playerAnsweredCurrent { advanceAfterDelay() }
     }
 
     func handleAdvance(_ questionIndex: Int) {
-        guard state == .playing else { return }
+        guard state == .playing, questionIndex > currentIndex else { return }
         advanceTo(questionIndex)
     }
 
@@ -342,6 +356,10 @@ private extension LocalMultiplayerCoordinator {
     func handlePeerStateChange(_ peerID: MCPeerID, state peerState: MCSessionState) {
         switch peerState {
         case .connected:
+            if isReconnecting, let opponent, peerID.isSamePlayer(as: opponent.peerID) {
+                finishReconnecting(with: peerID)
+                return
+            }
             guard opponent == nil else { return }
             opponent = PeerPlayer(peerID: peerID)
             joiningPeer = nil
@@ -353,11 +371,21 @@ private extension LocalMultiplayerCoordinator {
             sessionManager.stopBrowsing()
         case .notConnected:
             if peerID == joiningPeer {
+                // Connecting can fail once or twice before it holds, so try again before saying so.
+                guard joinAttempts >= Self.joinAttemptLimit else {
+                    joinAttempts += 1
+                    sessionManager.invitePeer(peerID)
+                    return
+                }
                 joiningPeer = nil
                 failedJoinName = peerID.displayName
             }
-            guard peerID == opponent?.peerID else { return }
-            handleOpponentGone(saidGoodbye: false)
+            guard let opponent, peerID.isSamePlayer(as: opponent.peerID) else { return }
+            if isReconnecting || isInMatch {
+                beginReconnecting()
+            } else {
+                handleOpponentGone(saidGoodbye: false)
+            }
         case .connecting:
             break
         @unknown default:
@@ -392,6 +420,65 @@ private extension LocalMultiplayerCoordinator {
             ending = saidGoodbye ? .opponentGaveUp(name: name) : .connectionLost(name: name)
             sessionManager.closeSession()
             state = .disconnected
+        }
+    }
+}
+
+// MARK: - Reconnecting
+private extension LocalMultiplayerCoordinator {
+    /// Pauses the match and opens the way back in; called again after each failed attempt.
+    func beginReconnecting() {
+        guard let opponent else { return }
+        if !isReconnecting {
+            isReconnecting = true
+            countdownTask?.cancel()
+            questionTimerTask?.cancel()
+            advanceTask?.cancel()
+            isAdvancing = false
+            reconnectTask = Task { [weak self] in
+                try? await Task.sleep(for: Self.reconnectWindow)
+                guard !Task.isCancelled, let self else { return }
+                isReconnecting = false
+                handleOpponentGone(saidGoodbye: false)
+            }
+        }
+        sessionManager.reopen(toRejoin: opponent.peerID, asHost: isHost)
+    }
+
+    func finishReconnecting(with peerID: MCPeerID) {
+        guard let opponent else { return }
+        var rejoined = PeerPlayer(peerID: peerID, isReady: opponent.isReady)
+        rejoined.displayName = opponent.displayName
+        self.opponent = rejoined
+        isReconnecting = false
+        reconnectTask?.cancel()
+        sessionManager.stopAdvertising()
+        sessionManager.stopBrowsing()
+        catchUpOpponent()
+        resumeMatch()
+    }
+
+    func resumeMatch() {
+        switch state {
+        case .countdown:
+            beginCountdown()
+        case .playing where activeGame == .quiz:
+            if !playerAnsweredCurrent {
+                startQuestionTimer()
+            } else if isHost, opponentHasAnswered {
+                advanceAfterDelay()
+            }
+        default:
+            break
+        }
+    }
+
+    func handleResync(_ rounds: [Int: Int], finishedRounds: Bool) {
+        for (round, points) in rounds {
+            handleRoundScored(round, points: points)
+        }
+        if finishedRounds {
+            handleFinishedRounds()
         }
     }
 }
@@ -467,6 +554,9 @@ private extension LocalMultiplayerCoordinator {
         startTask = nil
         questionTimerTask?.cancel()
         questionTimerTask = nil
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        isReconnecting = false
     }
 
     func resetForRematch() {
@@ -480,22 +570,6 @@ private extension LocalMultiplayerCoordinator {
     func shareSettings() {
         guard isHost, state == .lobby else { return }
         sessionManager.send(.lobbySettings(config: currentConfig))
-    }
-
-    var currentConfig: PeerMessage.MatchConfig {
-        PeerMessage.MatchConfig(
-            game: game,
-            pinDrop: pinDropConfiguration,
-            quizType: quizType,
-            region: region,
-            difficulty: difficulty,
-            questionCount: questionCount.rawValue,
-            comparisonMetric: comparisonMetric,
-            mapPuzzleContinent: mapPuzzleContinent,
-            mapPuzzleQuestionCount: mapPuzzleQuestionCount,
-            wordSearchTheme: wordSearchTheme,
-            speedRunShowsMap: speedRunShowsMap
-        )
     }
 
     func resetMatchState() {
@@ -524,14 +598,6 @@ private extension LocalMultiplayerCoordinator {
 }
 // MARK: - Games Other Than a Quiz
 extension LocalMultiplayerCoordinator: LocalMatch {
-    var opponentName: String {
-        opponent?.displayName ?? String(localized: "Opponent", bundle: .module)
-    }
-
-    func hasOpponentScored(round: Int) -> Bool {
-        opponentRoundPoints[round] != nil
-    }
-
     func didScore(round: Int, points: Int) {
         guard state == .playing else { return }
         playerRoundPoints[round] = points
@@ -545,27 +611,6 @@ extension LocalMultiplayerCoordinator: LocalMatch {
         sessionManager.send(.finishedRounds)
         finishIfDone()
     }
-
-    /// The countries to find in Pin Drop, in order.
-    var pinDropCountryCodes: [String] {
-        guard case .pinDrop(let codes) = gameSetup else { return [] }
-        return codes
-    }
-
-    var mapPuzzleRounds: [MapPuzzleRound] {
-        guard case .mapPuzzle(let rounds) = gameSetup else { return [] }
-        return rounds
-    }
-
-    /// Every country a Speed Run in the match's region asks for.
-    var speedRunCountryCount: Int {
-        activeRegion.filter(countryDataService.countries).count
-    }
-
-    var wordSearchPuzzle: WordSearchPuzzle? {
-        guard case .wordSearch(let puzzle) = gameSetup else { return nil }
-        return puzzle
-    }
 }
 
 private extension LocalMultiplayerCoordinator {
@@ -577,40 +622,12 @@ private extension LocalMultiplayerCoordinator {
         beginCountdown()
     }
 
-    /// Picks the countries once the map's shapes are loaded, the same way a solo game does.
-    func startPinDropMatch() {
+    /// Starts once a setup that needs the map's shapes is ready, if the lobby is still waiting for it.
+    func startWhenReady(_ makeSetup: @escaping (LocalMultiplayerCoordinator) async -> LocalGameSetup?) {
         startTask?.cancel()
         startTask = Task { [weak self] in
-            guard let self else { return }
-            let shapes = await geoJSONCache.loadShapes()
-            guard !Task.isCancelled, state == .lobby else { return }
-            var generator = SystemRandomNumberGenerator()
-            let rounds = PinDropGame.makeRounds(
-                for: pinDropConfiguration,
-                countries: countryDataService.countries,
-                shapes: shapes,
-                using: &generator
-            )
-            guard !rounds.isEmpty else { return }
-            start(.pinDrop(countryCodes: rounds.map(\.country.code)))
-        }
-    }
-
-    /// Asks only about countries drawn on the puzzle's map, as a solo puzzle does.
-    func startMapPuzzleMatch() {
-        startTask?.cancel()
-        startTask = Task { [weak self] in
-            guard let self else { return }
-            let shapes = await geoJSONCache.loadShapes()
-            let outline = await ContinentOutline.puzzleOutline(for: mapPuzzleContinent, shapes: shapes)
-            guard !Task.isCancelled, state == .lobby, let outline else { return }
-            let mappedCodes = Set(outline.countryPaths.keys)
-            let countries = countryDataService.countries.filter { country in
-                mappedCodes.contains(country.code) && (mapPuzzleContinent.map { country.continent == $0 } ?? true)
-            }
-            let rounds = MapPuzzleRules.makeRounds(from: countries, requested: mapPuzzleQuestionCount)
-            guard !rounds.isEmpty else { return }
-            start(.mapPuzzle(rounds: rounds))
+            guard let self, let setup = await makeSetup(self), !Task.isCancelled, state == .lobby else { return }
+            start(setup)
         }
     }
 

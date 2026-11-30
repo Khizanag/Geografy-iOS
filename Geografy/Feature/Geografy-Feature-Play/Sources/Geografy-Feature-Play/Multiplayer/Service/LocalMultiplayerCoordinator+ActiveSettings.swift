@@ -62,4 +62,24 @@ extension LocalMultiplayerCoordinator {
         }
     }
 }
+
+// MARK: - Settings Snapshot
+extension LocalMultiplayerCoordinator {
+    /// The host's settings as they travel to the guest.
+    var currentConfig: PeerMessage.MatchConfig {
+        PeerMessage.MatchConfig(
+            game: game,
+            pinDrop: pinDropConfiguration,
+            quizType: quizType,
+            region: region,
+            difficulty: difficulty,
+            questionCount: questionCount.rawValue,
+            comparisonMetric: comparisonMetric,
+            mapPuzzleContinent: mapPuzzleContinent,
+            mapPuzzleQuestionCount: mapPuzzleQuestionCount,
+            wordSearchTheme: wordSearchTheme,
+            speedRunShowsMap: speedRunShowsMap
+        )
+    }
+}
 #endif

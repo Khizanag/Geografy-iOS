@@ -22,6 +22,10 @@ public enum PeerMessage: Codable {
     case rematchAccepted
     case rematchDeclined
     case disconnecting
+    /// Sent every second so the link never goes quiet: an idle peer-to-peer link can drop.
+    case keepAlive
+    /// After a reconnect, everything the sender has played, since messages sent while the phones were apart were lost.
+    case resync(rounds: [Int: Int], finishedRounds: Bool)
 }
 
 // MARK: - Match Config

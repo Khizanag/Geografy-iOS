@@ -27,6 +27,7 @@ public struct SpeedRunSessionScreen: View {
     @State var targetCountries: [Country] = []
     @State private var nameIndex = SpeedRunNameIndex(countries: [])
     @State private var startDate = Date.now
+    @State private var pausedAt: Date?
     @State var elapsedTime: TimeInterval = 0
     @State private var inputText = ""
     @State var completedCodes: Set<String> = []
@@ -68,6 +69,9 @@ public struct SpeedRunSessionScreen: View {
             // A match brings its own Give Up; on its own, Give Up replaces the cover's close button.
             .hideNavigationCloseButton(match == nil)
             .onAppear { isInputFocused = true }
+            .onChange(of: match?.isPaused ?? false) { _, isPaused in
+                pause(isPaused)
+            }
             .onChange(of: countryDataService.countries.count, initial: true) {
                 loadCountries()
             }
@@ -429,5 +433,17 @@ private extension SpeedRunSessionScreen {
         flashingCode = nil
         startDate = .now
         isInputFocused = true
+    }
+
+    /// While a match waits to reconnect, the keyboard goes down and the clock leaves out the wait.
+    func pause(_ isPaused: Bool) {
+        if isPaused {
+            pausedAt = .now
+            isInputFocused = false
+        } else if let pausedAt {
+            startDate += Date.now.timeIntervalSince(pausedAt)
+            self.pausedAt = nil
+            isInputFocused = true
+        }
     }
 }

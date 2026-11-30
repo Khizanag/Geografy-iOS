@@ -6,6 +6,8 @@ import SwiftUI
 /// lobby or Give Up in a match, each confirmed while another player would be affected, so the other phone is told.
 struct LocalMultiplayerFlowView: View {
     // MARK: - Properties
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @Bindable var coordinator: LocalMultiplayerCoordinator
 
     @State private var isConfirmingExit = false
@@ -13,6 +15,18 @@ struct LocalMultiplayerFlowView: View {
     // MARK: - Body
     var body: some View {
         content
+            .disabled(coordinator.isReconnecting)
+            .accessibilityHidden(coordinator.isReconnecting)
+            .overlay {
+                if coordinator.isReconnecting {
+                    MatchReconnectingView(opponentName: opponentName)
+                        .transition(.opacity)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: coordinator.isReconnecting)
+            .haptic(trigger: coordinator.isReconnecting) { _, isReconnecting in
+                isReconnecting ? .warning : .success
+            }
             .navigationBarBackButtonHidden()
             .toolbar { exitToolbar }
             .alert(exitTitle, isPresented: $isConfirmingExit) {
@@ -100,10 +114,7 @@ private extension LocalMultiplayerFlowView {
 // MARK: - Helpers
 private extension LocalMultiplayerFlowView {
     var isInMatch: Bool {
-        switch coordinator.state {
-        case .countdown, .playing: true
-        default: false
-        }
+        coordinator.isInMatch
     }
 
     var opponentName: String {

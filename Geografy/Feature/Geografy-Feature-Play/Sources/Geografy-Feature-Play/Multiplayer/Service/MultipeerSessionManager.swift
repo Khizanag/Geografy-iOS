@@ -16,6 +16,10 @@ public final class MultipeerSessionManager: NSObject, @unchecked Sendable {
     private var session: MCSession?
     private var advertiser: MCNearbyServiceAdvertiser?
     private var browser: MCNearbyServiceBrowser?
+    /// The other player of a match that dropped: a host lets only them back in, a guest invites them once found.
+    private var rejoiningPeer: MCPeerID?
+    private var heartbeatTask: Task<Void, Never>?
+    private var lastHeard = Date.now
     private let logger = Logger(subsystem: "com.khizanag.geografy", category: "multipeer")
 
     public var onMessageReceived: ((MCPeerID, PeerMessage) -> Void)?
@@ -29,10 +33,18 @@ public final class MultipeerSessionManager: NSObject, @unchecked Sendable {
 
     /// Closes the connection when the screen that owns the match goes away mid-game, so the other phone hears it.
     isolated deinit {
+        heartbeatTask?.cancel()
         advertiser?.stopAdvertisingPeer()
         browser?.stopBrowsingForPeers()
         session?.disconnect()
     }
+}
+
+// MARK: - Constants
+private extension MultipeerSessionManager {
+    static let heartbeatInterval = Duration.seconds(1)
+    /// How long the other phone may stay silent before the link counts as dropped, though iOS hasn't said so yet.
+    static let silenceLimit: TimeInterval = 8
 }
 
 // MARK: - Public API
@@ -71,9 +83,25 @@ extension MultipeerSessionManager {
         browser = nil
     }
 
+    /// Each invitation gets a fresh session, so a retry after a failed attempt starts clean.
     public func invitePeer(_ peerID: MCPeerID) {
-        guard let session else { return }
-        browser?.invitePeer(peerID, to: session, withContext: nil, timeout: 30)
+        guard let browser else { return }
+        let newSession = MCSession(peer: myPeerID, securityIdentity: nil, encryptionPreference: .required)
+        newSession.delegate = self
+        session = newSession
+        browser.invitePeer(peerID, to: newSession, withContext: nil, timeout: 30)
+    }
+
+    /// Opens a new connection after a match dropped: a host advertises for the other player alone, a guest looks
+    /// for the host and invites it as soon as it shows up.
+    public func reopen(toRejoin peer: MCPeerID, asHost: Bool) {
+        closeSession()
+        rejoiningPeer = peer
+        if asHost {
+            startAdvertising()
+        } else {
+            startBrowsing()
+        }
     }
 
     public func send(_ message: PeerMessage) {
@@ -85,6 +113,9 @@ extension MultipeerSessionManager {
     /// Tells the other player you're leaving, then closes the connection once the message has had time to go out.
     public func disconnect() {
         send(.disconnecting)
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        rejoiningPeer = nil
         let closing = session
         stopAdvertising()
         stopBrowsing()
@@ -99,6 +130,9 @@ extension MultipeerSessionManager {
 
     /// Closes the connection without a goodbye, for when the other player is already gone.
     public func closeSession() {
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        rejoiningPeer = nil
         session?.disconnect()
         stopAdvertising()
         stopBrowsing()
@@ -115,6 +149,43 @@ private extension MultipeerSessionManager {
         while trimmed.utf8.count > 63 { trimmed.removeLast() }
         return trimmed.isEmpty ? "Player" : trimmed
     }
+
+    func startHeartbeat() {
+        lastHeard = .now
+        guard heartbeatTask == nil else { return }
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.heartbeatInterval)
+                guard !Task.isCancelled, let self else { return }
+                beat()
+            }
+        }
+    }
+
+    /// Keeps the link busy, and reports the other phone gone once it has been silent too long.
+    func beat() {
+        guard let session, !session.connectedPeers.isEmpty else { return }
+        guard Date.now.timeIntervalSince(lastHeard) < Self.silenceLimit else {
+            logger.error("The other phone went silent; treating the link as dropped")
+            lastHeard = .now
+            session.connectedPeers.forEach { onPeerStateChanged?($0, .notConnected) }
+            return
+        }
+        guard let data = try? PeerMessage.keepAlive.encode() else { return }
+        try? session.send(data, toPeers: session.connectedPeers, with: .unreliable)
+    }
+
+    func isRejoining(_ peerID: MCPeerID) -> Bool {
+        rejoiningPeer.map(peerID.isSamePlayer) ?? false
+    }
+}
+
+// MARK: - Same Player
+extension MCPeerID {
+    /// A phone back after a drop may bring a new peer ID under the same name.
+    func isSamePlayer(as other: MCPeerID) -> Bool {
+        self == other || displayName == other.displayName
+    }
 }
 
 // MARK: - MCSessionDelegate
@@ -127,6 +198,10 @@ extension MultipeerSessionManager: MCSessionDelegate {
             // A connection already closed can still report late; only the current one speaks for the match.
             guard changedSession === self.session else { return }
             self.connectedPeers = peers
+            if state == .connected {
+                self.rejoiningPeer = nil
+                self.startHeartbeat()
+            }
             self.onPeerStateChanged?(capturedPeer, state)
         }
     }
@@ -135,6 +210,8 @@ extension MultipeerSessionManager: MCSessionDelegate {
         guard let message = try? PeerMessage.decode(from: data) else { return }
         nonisolated(unsafe) let capturedPeer = peerID
         Task { @MainActor in
+            self.lastHeard = .now
+            if case .keepAlive = message { return }
             self.lastReceivedMessage = (capturedPeer, message)
             self.onMessageReceived?(capturedPeer, message)
         }
@@ -172,6 +249,10 @@ extension MultipeerSessionManager: MCNearbyServiceBrowserDelegate {
     ) {
         nonisolated(unsafe) let capturedPeer = peerID
         Task { @MainActor in
+            if self.isRejoining(capturedPeer) {
+                self.invitePeer(capturedPeer)
+                return
+            }
             if !self.discoveredPeers.contains(capturedPeer) {
                 self.discoveredPeers.append(capturedPeer)
             }
@@ -203,9 +284,13 @@ extension MultipeerSessionManager: MCNearbyServiceAdvertiserDelegate {
         invitationHandler: @escaping (Bool, MCSession?) -> Void
     ) {
         nonisolated(unsafe) let handler = invitationHandler
+        nonisolated(unsafe) let capturedPeer = peerID
         Task { @MainActor in
             let hasOpponent = !(self.session?.connectedPeers.isEmpty ?? true)
-            handler(!hasOpponent, hasOpponent ? nil : self.session)
+            // After a drop, the seat is kept for the player who was in it.
+            let isWelcome = self.rejoiningPeer == nil || self.isRejoining(capturedPeer)
+            let accepts = !hasOpponent && isWelcome
+            handler(accepts, accepts ? self.session : nil)
         }
     }
 

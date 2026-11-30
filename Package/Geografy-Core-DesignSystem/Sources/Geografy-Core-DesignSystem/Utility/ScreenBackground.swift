@@ -12,6 +12,12 @@ public extension View {
         containerBackground(for: .navigation) { AppBackdrop() }
         #endif
     }
+
+    /// The same backdrop as the view's own background, for a view laid over a screen that must hide what is
+    /// under it, such as a paused match.
+    func screenBackdrop() -> some View {
+        background { AppBackdrop().ignoresSafeArea() }
+    }
 }
 
 /// What every screen draws behind its content.
