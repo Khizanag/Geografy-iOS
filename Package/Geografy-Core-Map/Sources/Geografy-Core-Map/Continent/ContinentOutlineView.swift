@@ -41,30 +41,34 @@ public struct ContinentOutlineView: View {
     var highlight: Highlight?
     var countryColors: [String: Color] = [:]
     var markers: [String: Marker] = [:]
+    var zoom: OutlineZoom = .fitted
 
     // MARK: - Init
     /// - Parameters:
     ///   - countryColors: Fills for any number of countries, such as each one's mastery; the rest take `fill`.
     ///   - markers: Marks for countries that may be too small to see; each shows only where its country is tiny
     ///     on screen or has no shape at all.
+    ///   - zoom: How far the map is zoomed in; see `outlineZooming(_:)`.
     public init(
         outline: ContinentOutline,
         fill: Color,
         highlight: Highlight? = nil,
         countryColors: [String: Color] = [:],
-        markers: [String: Marker] = [:]
+        markers: [String: Marker] = [:],
+        zoom: OutlineZoom = .fitted
     ) {
         self.outline = outline
         self.fill = fill
         self.highlight = highlight
         self.countryColors = countryColors
         self.markers = markers
+        self.zoom = zoom
     }
 
     // MARK: - Body
     public var body: some View {
         Canvas { context, size in
-            let transform = outline.fittingTransform(in: size)
+            let transform = outline.fittingTransform(in: size).concatenating(zoom.transform(in: size))
             var mapContext = context
             mapContext.concatenate(transform)
             mapContext.clip(to: Path(outline.viewport))
@@ -146,6 +150,20 @@ private extension ContinentOutlineView {
         switch marker.style {
         case .ring: context.stroke(circle, with: .color(marker.color), lineWidth: 1.5)
         case .dot: context.fill(circle, with: .color(marker.color))
+        }
+    }
+}
+
+// MARK: - Animation
+/// A double tap glides the zoom rather than jumping; the canvas redraws at each step.
+extension ContinentOutlineView: @MainActor Animatable {
+    public var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { AnimatablePair(zoom.scale, AnimatablePair(zoom.offset.width, zoom.offset.height)) }
+        set {
+            zoom = OutlineZoom(
+                scale: newValue.first,
+                offset: CGSize(width: newValue.second.first, height: newValue.second.second)
+            )
         }
     }
 }
