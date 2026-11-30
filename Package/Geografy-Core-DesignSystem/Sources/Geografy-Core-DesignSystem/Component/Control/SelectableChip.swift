@@ -154,8 +154,12 @@ public struct MenuChip<Content: View>: View {
     }
 
     // MARK: - Body
+    /// The chosen chip's tint is for its glass; the menu's icons keep their labels' color.
     public var body: some View {
-        Menu(content: content) {
+        Menu {
+            content()
+                .tint(DesignSystem.Color.textPrimary)
+        } label: {
             ChipLabel(title: Text(title), isSelected: isActive, count: nil, showsMenuIndicator: true) {
                 Image(systemName: systemImage)
             }

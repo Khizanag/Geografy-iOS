@@ -67,14 +67,7 @@ private extension TimelineScreen {
             systemImage: "globe",
             isActive: filter.continent != nil
         ) {
-            Picker("Continent", selection: $filter.continent) {
-                Label("All Continents", systemImage: "globe")
-                    .tag(Country.Continent?.none)
-                ForEach(selectableContinents, id: \.self) { continent in
-                    Text(continent.displayName)
-                        .tag(Optional(continent))
-                }
-            }
+            ContinentPicker(selection: $filter.continent, continents: selectableContinents)
         }
         .accessibilityLabel("Continent")
         .accessibilityValue(filter.continent?.displayName ?? "All")

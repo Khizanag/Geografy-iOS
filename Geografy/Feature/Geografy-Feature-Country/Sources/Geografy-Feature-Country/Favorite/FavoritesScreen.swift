@@ -112,18 +112,7 @@ private extension FavoritesScreen {
     }
 
     var continentSubmenu: some View {
-        Picker(selection: $continentFilter) {
-            Label("All Continents", systemImage: "globe")
-                .tag(Country.Continent?.none)
-            Divider()
-            ForEach(Country.Continent.allCases, id: \.self) { continent in
-                Label(continent.displayName, systemImage: continentIcon(for: continent))
-                    .tag(Country.Continent?.some(continent))
-            }
-        } label: {
-            Label("Continent", systemImage: "globe.americas")
-        }
-        .pickerStyle(.menu)
+        ContinentSubmenu(selection: $continentFilter)
     }
 
     var resetButton: some View {
@@ -139,10 +128,6 @@ private extension FavoritesScreen {
         }
         // The menu tints icons with the primary color; a destructive item keeps its icon red.
         .tint(DesignSystem.Color.destructive)
-    }
-
-    func continentIcon(for continent: Country.Continent) -> String {
-        continent.icon
     }
 
     func sortIcon(for option: FavoritesSortOption) -> String {

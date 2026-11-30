@@ -228,20 +228,7 @@ private extension CountryListScreen {
     }
 
     var continentFilterSubmenu: some View {
-        Picker(selection: $state.continentFilter) {
-            Label("All Continents", systemImage: "globe")
-                .tag(Country.Continent?.none)
-
-            Divider()
-
-            ForEach(Country.Continent.allCases, id: \.self) { continent in
-                Label(continent.displayName, systemImage: continentIcon(for: continent))
-                    .tag(Country.Continent?.some(continent))
-            }
-        } label: {
-            Label("Continent", systemImage: "globe.americas")
-        }
-        .pickerStyle(.menu)
+        ContinentSubmenu(selection: $state.continentFilter)
     }
 
     func groupIcon(for option: GroupOption) -> String {
@@ -251,10 +238,6 @@ private extension CountryListScreen {
         case .continent: "globe.americas"
         case .government: "building.columns"
         }
-    }
-
-    func continentIcon(for continent: Country.Continent) -> String {
-        continent.icon
     }
 }
 
