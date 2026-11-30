@@ -25,7 +25,12 @@ public struct WordSearchScreen: View {
             .navigationTitle("Word Search")
             .navigationBarTitleDisplayMode(.inline)
             .closeButtonPlacementLeading()
-            .bottomActionBar { startButton }
+            .bottomActionBar {
+                ButtonRow {
+                    MultiplayerSetupButton(preset: .wordSearch(selectedTheme))
+                    startButton
+                }
+            }
             .gameGuide(.wordSearch)
     }
 }

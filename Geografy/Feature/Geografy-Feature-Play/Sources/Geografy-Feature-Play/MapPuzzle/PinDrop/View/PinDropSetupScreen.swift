@@ -26,7 +26,12 @@ public struct PinDropSetupScreen: View {
             .navigationTitle("Pin Drop")
             .navigationBarTitleDisplayMode(.inline)
             .gameGuide(.pinDrop)
-            .bottomActionBar { startButton }
+            .bottomActionBar {
+                ButtonRow {
+                    MultiplayerSetupButton(preset: .pinDrop(configuration))
+                    startButton
+                }
+            }
     }
 }
 

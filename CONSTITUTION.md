@@ -46,6 +46,8 @@ At the owner's word, a press on a button or a card is a change of state that is 
 
 At the owner's word, every game the app has can be played in multiplayer, against a nearby phone, and a new game ships with its multiplayer mode. Multiplayer is the feature's one name on screen; Nearby is how two phones connect, the only way so far, so another way, such as online, joins it beside Nearby rather than renaming it. It plays through the game's own screen with a `LocalMatch`: the host picks and sends what both phones play, each round is reported, the other player shows in the shared opponent chip, and the match ends in the shared result screen. A race ends when the first player finishes; the other games once both have.
 
+A game's setup page starts a match too: the two-person button beside Start (`MultiplayerSetupButton`) opens Multiplayer, and hosting from there begins the lobby on that game as it was set up. The result lists every round, grouped by who got it: missed by both, only one player, or both; Pin Drop groups by whose pin was closer and gives both scores. A match result says no less than the game's own result, so a missed country is never left out.
+
 Both phones play the same game. Every setting that changes play travels in the match's settings, the host picks it in the lobby, and the guest's lobby names it; a match screen never reads a choice saved on its own phone, such as Speed Run's Show Map, which once showed the map to the host and not the guest.
 
 ### Article 108: one card corner

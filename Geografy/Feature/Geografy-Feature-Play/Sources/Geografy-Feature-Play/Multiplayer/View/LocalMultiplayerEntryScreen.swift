@@ -19,8 +19,17 @@ public struct LocalMultiplayerEntryScreen: View {
     /// Decided once per visit, so the field doesn't vanish mid-visit after the first game saves the name.
     @State private var asksForName = false
 
+    /// The game and settings a hosted match starts with, when opened from that game's setup page.
+    private let preset: LocalMatchPreset?
+
     // MARK: - Init
-    public init() {}
+    public init() {
+        self.init(preset: nil)
+    }
+
+    init(preset: LocalMatchPreset?) {
+        self.preset = preset
+    }
 
     // MARK: - Body
     public var body: some View {
@@ -86,7 +95,7 @@ private extension LocalMultiplayerEntryScreen {
                     .fontWeight(.bold)
                     .foregroundStyle(DesignSystem.Color.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                Text("One of you hosts and picks the game. The other joins from their phone.")
+                Text(subtitle)
                     .font(DesignSystem.Font.subheadline)
                     .foregroundStyle(DesignSystem.Color.textSecondary)
                     .multilineTextAlignment(.center)
@@ -103,6 +112,9 @@ private extension LocalMultiplayerEntryScreen {
 
     @ViewBuilder
     var pills: some View {
+        if let preset {
+            InfoPill(preset.game.name, systemImage: preset.game.systemImage, style: .neutral)
+        }
         InfoPill("Same Wi-Fi or Bluetooth", systemImage: "wifi", style: .neutral)
         if !asksForName {
             InfoPill("Playing as \(trimmedName)", systemImage: "person.fill", style: .neutral)
@@ -147,6 +159,20 @@ extension LocalMultiplayerEntryScreen {
 
 // MARK: - Helpers
 private extension LocalMultiplayerEntryScreen {
+    /// From a game's setup page, hosting plays that game as it was set up.
+    var subtitle: String {
+        guard let preset else {
+            return String(
+                localized: "One of you hosts and picks the game. The other joins from their phone.",
+                bundle: .module
+            )
+        }
+        return String(
+            localized: "Host to play \(preset.game.name) as you set it up, or join a game on a friend's phone.",
+            bundle: .module
+        )
+    }
+
     var trimmedName: String {
         playerName.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -174,6 +200,7 @@ private extension LocalMultiplayerEntryScreen {
         )
         coordinator = created
         if hosting {
+            if let preset { created.apply(preset) }
             created.startHosting()
         } else {
             created.startBrowsing()

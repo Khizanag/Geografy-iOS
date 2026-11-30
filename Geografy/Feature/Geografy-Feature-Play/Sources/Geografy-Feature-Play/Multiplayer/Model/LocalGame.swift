@@ -21,6 +21,17 @@ public enum LocalGame: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// The name as plain text, for a string that names the game among other words.
+    var name: String {
+        switch self {
+        case .quiz: String(localized: "Quiz", bundle: .module)
+        case .mapPuzzle: String(localized: "Map Puzzle", bundle: .module)
+        case .pinDrop: String(localized: "Pin Drop", bundle: .module)
+        case .speedRun: String(localized: "Speed Run", bundle: .module)
+        case .wordSearch: String(localized: "Word Search", bundle: .module)
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .quiz: "questionmark.bubble.fill"

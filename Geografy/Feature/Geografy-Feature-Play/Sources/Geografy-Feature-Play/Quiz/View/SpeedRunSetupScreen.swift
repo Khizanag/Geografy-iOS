@@ -25,7 +25,12 @@ public struct SpeedRunSetupScreen: View {
             .navigationTitle("Speed Run")
             .navigationBarTitleDisplayMode(.inline)
             .gameGuide(.speedRun)
-            .bottomActionBar { startButton }
+            .bottomActionBar {
+                ButtonRow {
+                    MultiplayerSetupButton(preset: .speedRun(region: selectedRegion, showsMap: showsMap))
+                    startButton
+                }
+            }
     }
 }
 

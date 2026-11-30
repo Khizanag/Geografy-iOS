@@ -36,4 +36,30 @@ extension LocalMultiplayerCoordinator {
         isHost ? mapPuzzleContinent : matchConfig?.mapPuzzleContinent
     }
 }
+
+// MARK: - Preset
+extension LocalMultiplayerCoordinator {
+    /// Starts the host's lobby on the game and settings picked on that game's setup page.
+    func apply(_ preset: LocalMatchPreset) {
+        game = preset.game
+        switch preset {
+        case let .quiz(type, region, difficulty, count, metric):
+            quizType = type
+            self.region = region
+            self.difficulty = difficulty
+            questionCount = count
+            comparisonMetric = metric
+        case let .mapPuzzle(continent, count):
+            mapPuzzleContinent = continent
+            mapPuzzleQuestionCount = count
+        case .pinDrop(let configuration):
+            pinDropConfiguration = configuration
+        case let .speedRun(region, showsMap):
+            self.region = region
+            speedRunShowsMap = showsMap
+        case .wordSearch(let theme):
+            wordSearchTheme = theme
+        }
+    }
+}
 #endif

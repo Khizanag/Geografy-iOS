@@ -6,6 +6,7 @@ public struct GlassButton: View {
     private let systemImage: String?
     private let role: Role
     private let fullWidth: Bool
+    private let showsTitle: Bool
     private let action: () -> Void
 
     @State private var pressCount = 0
@@ -24,12 +25,14 @@ public struct GlassButton: View {
         systemImage: String? = nil,
         role: Role = .primary,
         fullWidth: Bool = false,
+        showsTitle: Bool = true,
         action: @escaping () -> Void
     ) {
         self.title = Text(title)
         self.systemImage = systemImage
         self.role = role
         self.fullWidth = fullWidth
+        self.showsTitle = showsTitle
         self.action = action
     }
 
@@ -40,12 +43,14 @@ public struct GlassButton: View {
         systemImage: String? = nil,
         role: Role = .primary,
         fullWidth: Bool = false,
+        showsTitle: Bool = true,
         action: @escaping () -> Void
     ) {
         self.title = Text(title)
         self.systemImage = systemImage
         self.role = role
         self.fullWidth = fullWidth
+        self.showsTitle = showsTitle
         self.action = action
     }
 
@@ -83,12 +88,20 @@ private extension GlassButton {
 
     @ViewBuilder
     var label: some View {
-        if let systemImage {
+        if let systemImage, showsTitle {
             Label {
                 title
             } icon: {
                 Image(systemName: systemImage)
             }
+        } else if let systemImage {
+            // Icon only beside a wider button, the title still naming it for VoiceOver.
+            Label {
+                title
+            } icon: {
+                Image(systemName: systemImage)
+            }
+            .labelStyle(.iconOnly)
         } else {
             title
         }

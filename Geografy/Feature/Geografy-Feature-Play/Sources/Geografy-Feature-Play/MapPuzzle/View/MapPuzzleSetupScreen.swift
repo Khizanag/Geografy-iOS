@@ -34,7 +34,14 @@ public struct MapPuzzleSetupScreen: View {
             .navigationTitle("Map Puzzle")
             .navigationBarTitleDisplayMode(.inline)
             .gameGuide(.mapPuzzle)
-            .bottomActionBar { startButton }
+            .bottomActionBar {
+                ButtonRow {
+                    MultiplayerSetupButton(
+                        preset: .mapPuzzle(continent: selectedRegion.wrappedValue, count: questionCount)
+                    )
+                    startButton
+                }
+            }
             .onAppear { chooseInitialRegion() }
     }
 }

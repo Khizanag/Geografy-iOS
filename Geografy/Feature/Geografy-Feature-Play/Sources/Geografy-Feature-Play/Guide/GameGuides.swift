@@ -166,9 +166,9 @@ extension GameGuide {
             page(
                 "Head to Head",
                 "Every game plays head to head. You both get the same questions, map, or grid.",
-                step("gamecontroller.fill", "Every Game", "Quiz, Map Puzzle, Pin Drop, Speed Run, and Word Search"),
+                step("person.2.fill", "From Any Game", "Tap the two-person button beside a game's Start"),
                 step("flag.checkered", "Races", "In Speed Run and Word Search, the first to finish wins"),
-                step("arrow.counterclockwise", "Rematch", "Ask for another round when it's over")
+                step("list.bullet", "Compare", "See who got each country, word, or pin, then ask for a rematch")
             ),
         ]
     )

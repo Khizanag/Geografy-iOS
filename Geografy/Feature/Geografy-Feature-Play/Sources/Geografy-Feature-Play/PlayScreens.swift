@@ -16,6 +16,8 @@ enum PlayLocalRoute: Route {
     case flashcardSession(deck: FlashcardDeck, cards: [FlashcardItem])
     case learningModule(LearningModule)
     case lesson(LearningModule, Lesson)
+    /// Multiplayer opened from a game's setup page, which a hosted match starts with.
+    case multiplayer(LocalMatchPreset)
     case pinDropGame(PinDropConfiguration)
     case quizPackDetail(packID: String)
     case speedRunSession(region: QuizRegion)
@@ -67,6 +69,7 @@ private extension RouteRegistry {
             case let .flashcardSession(deck, cards): FlashcardSessionScreen(deck: deck, cards: cards)
             case .learningModule(let module): ModuleLessonsScreen(module: module)
             case let .lesson(module, lesson): LessonScreen(module: module, lesson: lesson)
+            case .multiplayer(let preset): LocalMultiplayerEntryScreen(preset: preset)
             case .pinDropGame(let configuration): PinDropScreen(configuration: configuration)
             case .quizPackDetail(let packID): QuizPackDetailScreen(packID: packID)
             case .speedRunSession(let region): SpeedRunSessionScreen(region: region)

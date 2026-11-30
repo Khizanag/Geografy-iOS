@@ -33,7 +33,12 @@ public struct QuizSetupScreen: View {
             .navigationTitle("Quiz")
             .navigationBarTitleDisplayMode(.inline)
             .gameGuide(.quiz)
-            .bottomActionBar { startButton }
+            .bottomActionBar {
+                ButtonRow {
+                    MultiplayerSetupButton(preset: multiplayerPreset)
+                    startButton
+                }
+            }
     }
 }
 
@@ -189,6 +194,17 @@ private extension QuizSetupScreen {
 
 // MARK: - Helpers
 private extension QuizSetupScreen {
+    /// A match plays every quiz type, but always as multiple choice, untimed by Arcade.
+    var multiplayerPreset: LocalMatchPreset {
+        .quiz(
+            type: selectedType,
+            region: selectedRegion,
+            difficulty: selectedDifficulty,
+            count: selectedCount,
+            metric: comparisonMetric
+        )
+    }
+
     /// Where the countries come from and how long a round lasts; the rest of the setup sits below.
     /// Facts take plain text, so it's looked up in the chosen language here.
     var facts: [GameIntroHeader.Fact] {

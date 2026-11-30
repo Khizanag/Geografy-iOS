@@ -258,14 +258,9 @@ private extension LocalMultiplayerLobbyScreen {
         config.game == .quiz ? config.quizType.icon : config.game.systemImage
     }
 
+    /// A quiz goes by its type, such as Flag Quiz; every other game by its name.
     func gameTitle(_ config: PeerMessage.MatchConfig) -> String {
-        switch config.game {
-        case .quiz: config.quizType.displayName
-        case .mapPuzzle: String(localized: "Map Puzzle", bundle: .module)
-        case .pinDrop: String(localized: "Pin Drop", bundle: .module)
-        case .speedRun: String(localized: "Speed Run", bundle: .module)
-        case .wordSearch: String(localized: "Word Search", bundle: .module)
-        }
+        config.game == .quiz ? config.quizType.displayName : config.game.name
     }
 
     func settingsSummary(_ config: PeerMessage.MatchConfig) -> String {
