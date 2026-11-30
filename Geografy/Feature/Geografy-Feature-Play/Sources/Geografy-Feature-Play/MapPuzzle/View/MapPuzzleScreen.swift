@@ -37,6 +37,8 @@ struct MapPuzzleScreen: View {
     @State private var correctCount = 0
     @State private var showSummary = false
     @State private var outline: ContinentOutline?
+    /// Back to the whole map with each new round.
+    @State private var zoom = OutlineZoom.fitted
     @State private var hasLoaded = false
     @State private var showQuitAlert = false
     @State private var transition = PendingAction()
@@ -169,10 +171,15 @@ private extension MapPuzzleScreen {
                 ContinentOutlineView(
                     outline: outline,
                     fill: DesignSystem.Color.textTertiary.opacity(DesignSystem.Opacity.half),
-                    highlight: ContinentOutlineView.Highlight(countryCode: question.country.code, color: gameColor)
+                    highlight: ContinentOutlineView.Highlight(countryCode: question.country.code, color: gameColor),
+                    zoom: zoom
                 )
                 .frame(height: mapHeight)
+                .clipped()
                 .accessibilityHidden(true)
+                // Pinch to look closer at a small highlighted country.
+                .outlineZooming($zoom)
+                .onChange(of: currentIndex) { zoom = .fitted }
             }
 
             answerReveal(question)

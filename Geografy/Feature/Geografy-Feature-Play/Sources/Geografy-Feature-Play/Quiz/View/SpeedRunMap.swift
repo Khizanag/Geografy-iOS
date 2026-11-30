@@ -52,30 +52,6 @@ struct SpeedRunMap: View {
         .accessibilityValue(Text("\(namedCodes.count) countries named", bundle: .module))
         // Pinch to look closer at small countries, without leaving the run or lowering the keyboard.
         .outlineZooming($zoom)
-        .overlay(alignment: .topTrailing) {
-            if zoom.isZoomed {
-                fitButton
-            }
-        }
-    }
-}
-
-// MARK: - Subviews
-private extension SpeedRunMap {
-    /// Back to the whole region in one press once zoomed in.
-    var fitButton: some View {
-        GlassButton(
-            "Show Whole Map",
-            systemImage: "arrow.down.right.and.arrow.up.left",
-            role: .secondary,
-            showsTitle: false
-        ) {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-                zoom = .fitted
-            }
-        }
-        .controlSize(.small)
-        .transition(.opacity)
     }
 }
 

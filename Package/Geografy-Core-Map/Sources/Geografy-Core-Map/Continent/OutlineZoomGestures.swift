@@ -3,7 +3,8 @@ import SwiftUI
 
 public extension View {
     /// Lets an outline map zoom: pinch, drag once zoomed in, double-tap to zoom in or back out, and VoiceOver's
-    /// zoom actions. Pass the same zoom to the `ContinentOutlineView`.
+    /// zoom actions. While zoomed in, a button in the corner shows the whole map again. Pass the same zoom to the
+    /// `ContinentOutlineView`.
     func outlineZooming(_ zoom: Binding<OutlineZoom>) -> some View {
         modifier(OutlineZoomGestures(zoom: zoom))
     }
@@ -35,6 +36,27 @@ private struct OutlineZoomGestures: ViewModifier {
                 let scale = action.direction == .zoomIn ? zoom.scale * OutlineZoom.step : zoom.scale / OutlineZoom.step
                 zoom = zoom.zoomed(to: scale, around: center, in: size)
             }
+            .overlay(alignment: .topTrailing) {
+                if zoom.isZoomed {
+                    fitButton
+                }
+            }
+    }
+
+    /// Back to the whole map in one press.
+    var fitButton: some View {
+        GlassButton(
+            String(localized: "Show Whole Map", bundle: .module),
+            systemImage: "arrow.down.right.and.arrow.up.left",
+            role: .secondary,
+            showsTitle: false
+        ) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                zoom = .fitted
+            }
+        }
+        .controlSize(.small)
+        .transition(.opacity)
     }
 
     #if !os(tvOS)
