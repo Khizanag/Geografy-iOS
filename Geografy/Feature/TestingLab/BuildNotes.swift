@@ -21,57 +21,23 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            giveUpInMatch,
-            giveUpButton,
-            speedRunKeyboard,
+            giveUpFlag,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var giveUpInMatch: BuildNote {
+    var giveUpFlag: BuildNote {
         BuildNote(
-            commit: "3956b461",
-            title: "Full-Screen Matches, Give Up Without Ending Them",
+            commit: "1b4e6572",
+            title: "Give Up Is a Flag",
             howToTest: """
-                Start a match from a room: it covers the whole screen, with no tab bar under it. Give Up on one \
-                phone: it shows You Gave Up with the standings changing live, while the other phone plays on and \
-                sees Gave Up on its rival chip. Give Up on the last phone too: both get the final result, the \
-                round lists included. The host's Play Again closes the match back onto the room's lobby.
+                Start any game, such as Speed Run: the top-left button is a flag, not words, and still asks \
+                before ending the game. With VoiceOver on, it reads Give Up.
                 """,
-            systemImage: "flag.fill",
-            color: DesignSystem.Color.teal
-        ) {
-            go.open(.multiplayer)
-        }
-    }
-
-    var giveUpButton: BuildNote {
-        BuildNote(
-            commit: "519fe881",
-            title: "Give Up, in Words",
-            howToTest: """
-                Start any game, such as Speed Run or a Quiz: the top-left button now reads Give Up instead of a \
-                bare close mark, and still asks before ending the game.
-                """,
-            systemImage: "text.badge.xmark",
+            systemImage: "flag",
             color: DesignSystem.Color.orange
-        ) {
-            go.open(.speedRun)
-        }
-    }
-
-    var speedRunKeyboard: BuildNote {
-        BuildNote(
-            commit: "b7623e90",
-            title: "Speed Run: Done Hides the Keyboard",
-            howToTest: """
-                In Speed Run, type a name that isn't a country and tap the keyboard's checkmark: the keyboard goes \
-                away and the field says why it didn't count. Tap the field: the keyboard comes back.
-                """,
-            systemImage: "keyboard.chevron.compact.down",
-            color: DesignSystem.Color.pink
         ) {
             go.open(.speedRun)
         }
