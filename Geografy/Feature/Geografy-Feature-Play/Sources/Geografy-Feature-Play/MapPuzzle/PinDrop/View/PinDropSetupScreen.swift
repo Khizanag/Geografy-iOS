@@ -57,7 +57,6 @@ private extension PinDropSetupScreen {
             .padding(DesignSystem.Spacing.md)
             .readableContentWidth()
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .sectionScrolling()
     }
 

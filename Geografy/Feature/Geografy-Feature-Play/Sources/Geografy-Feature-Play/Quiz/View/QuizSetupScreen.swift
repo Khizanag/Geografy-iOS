@@ -56,7 +56,6 @@ private extension QuizSetupScreen {
             .readableContentWidth()
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: layoutID)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .sectionScrolling()
     }
 

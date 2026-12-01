@@ -58,7 +58,6 @@ private extension MapPuzzleSetupScreen {
             .padding(DesignSystem.Spacing.md)
             .readableContentWidth()
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .sectionScrolling()
     }
 
