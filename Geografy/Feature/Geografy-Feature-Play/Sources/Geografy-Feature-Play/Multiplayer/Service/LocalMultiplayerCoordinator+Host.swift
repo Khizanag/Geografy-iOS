@@ -57,7 +57,7 @@ extension LocalMultiplayerCoordinator {
     public func continueWithoutMissingPlayers() {
         guard isHost, let room, room.isPaused else { return }
         for player in room.reconnectingPlayers {
-            removePlayer(player.id, gaveUp: false)
+            removePlayer(player.id)
         }
     }
 }
@@ -104,7 +104,7 @@ extension LocalMultiplayerCoordinator {
             try? await Task.sleep(for: Self.reconnectWindow)
             guard !Task.isCancelled, let self else { return }
             seatTimers[playerID] = nil
-            removePlayer(playerID, gaveUp: false)
+            removePlayer(playerID)
         }
         publish()
     }
@@ -127,20 +127,21 @@ extension LocalMultiplayerCoordinator {
             if finishedRounds {
                 hostMarkFinished(player)
             }
+        case .givingUp:
+            hostGiveUp(player)
         case .leaving:
-            removePlayer(player, gaveUp: true)
+            removePlayer(player)
         case .room, .playerScored, .closing, .keepAlive:
             break
         }
     }
 
-    /// Takes a player out of the room. In a match they stay on its result as having left, and a match left with
-    /// the host alone ends.
-    func removePlayer(_ id: UUID, gaveUp: Bool) {
+    /// Takes a player out of the room. In a match they stay on its result as having left, and the match goes on for
+    /// everyone still playing.
+    func removePlayer(_ id: UUID) {
         guard isHost, id != playerID, var changed = room,
               let index = changed.players.firstIndex(where: { $0.id == id }) else { return }
         releaseSeats { $0.id == id }
-        let name = changed.players[index].name
         if changed.stage == .lobby {
             changed.players.remove(at: index)
         } else {
@@ -148,11 +149,6 @@ extension LocalMultiplayerCoordinator {
             changed.players[index].isConnected = false
         }
         room = changed
-        if changed.isInMatch, changed.activePlayers.count < 2 {
-            lobbyNotice = gaveUp ? .gaveUp(name: name) : .connectionLost(name: name)
-            reopenLobby()
-            return
-        }
         if !hostCheckProgress() {
             publish()
         }
@@ -175,10 +171,16 @@ extension LocalMultiplayerCoordinator {
         releaseSeats { !$0.isConnected }
         changed.players.removeAll { !$0.isConnected }
         changed.config = currentConfig
-        changed.match = MatchSnapshot(id: UUID(), content: content, questionIndex: 0, points: [:], finishedPlayers: [])
+        changed.match = MatchSnapshot(
+            id: UUID(),
+            content: content,
+            questionIndex: 0,
+            points: [:],
+            finishedPlayers: [],
+            gaveUpPlayers: []
+        )
         changed.stage = .countdown
         guard prepare(for: changed) else { return }
-        lobbyNotice = nil
         room = changed
         publish()
     }
@@ -206,12 +208,21 @@ extension LocalMultiplayerCoordinator {
         }
     }
 
-    /// Moves the match on when it can: a quiz to its next question once everyone has answered, any other game to its
-    /// result once it's over. True when the match just ended.
+    /// A player stops playing but stays in the room, to watch the others finish.
+    func hostGiveUp(_ player: UUID) {
+        guard room?.isInMatch == true, room?.hasGivenUp(player) == false else { return }
+        room?.match?.gaveUpPlayers.insert(player)
+        if !hostCheckProgress() {
+            publish()
+        }
+    }
+
+    /// Moves the match on when it can: a quiz to its next question once everyone playing has answered, any game to
+    /// its result once it's over or nobody is left playing. True when the match just ended.
     @discardableResult
     func hostCheckProgress() -> Bool {
         guard isHost, let room, room.stage == .playing, !isPaused, let match = room.match else { return false }
-        if activeGame == .quiz {
+        if activeGame == .quiz, !room.playingPlayers.isEmpty {
             if room.everyoneScored(round: match.questionIndex) {
                 scheduleAdvance()
             }

@@ -52,6 +52,10 @@ extension LocalMultiplayerCoordinator {
             state = .disconnected
             return
         }
+        if hasGivenUp, room?.isInMatch == true {
+            state = .finished
+            return
+        }
         switch room?.stage {
         case nil: state = .idle
         case .lobby: state = .lobby
@@ -70,6 +74,7 @@ extension LocalMultiplayerCoordinator {
         builtMatchID = matchID
         ownRounds = [:]
         hasFinishedRounds = false
+        hasGivenUp = false
         hasSentReady = false
         questions = []
         guard case .quiz(let serialized) = snapshot.match?.content else { return true }
@@ -103,10 +108,10 @@ extension LocalMultiplayerCoordinator {
         joiningRoom = nil
         isReconnecting = false
         ending = nil
-        lobbyNotice = nil
         questions = []
         ownRounds = [:]
         hasFinishedRounds = false
+        hasGivenUp = false
         hasSentReady = false
         builtMatchID = nil
         lastMoment = nil
@@ -130,15 +135,16 @@ extension LocalMultiplayerCoordinator {
         room?.match?.questionIndex ?? 0
     }
 
-    /// Counts down 3, 2, 1 on every phone; the host's ends the countdown for everyone.
+    /// Counts down 3, 2, 1 on every phone; the host's ends the countdown for everyone. A player who gave up during it
+    /// stays on the result.
     func runCountdown() {
         countdownTask?.cancel()
-        state = .countdown(remaining: 3)
+        showCountdown(3)
         countdownTask = Task { [weak self] in
             for count in stride(from: 2, through: 0, by: -1) {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, let self else { return }
-                state = .countdown(remaining: count)
+                showCountdown(count)
             }
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, let self, isHost else { return }
@@ -146,10 +152,16 @@ extension LocalMultiplayerCoordinator {
         }
     }
 
+    private func showCountdown(_ remaining: Int) {
+        guard !hasGivenUp else { return }
+        state = .countdown(remaining: remaining)
+    }
+
     /// A timed quiz question counts as missed for a player who doesn't answer in time.
     func startQuestionTimer() {
         questionTimerTask?.cancel()
-        guard room?.stage == .playing, activeGame == .quiz, activeDifficulty.hasTimer, !isPaused else { return }
+        guard room?.stage == .playing, activeGame == .quiz, activeDifficulty.hasTimer, !isPaused,
+              !hasGivenUp else { return }
         let index = questionIndex
         guard ownRounds[index] == nil else { return }
         let duration = activeDifficulty.timerDuration

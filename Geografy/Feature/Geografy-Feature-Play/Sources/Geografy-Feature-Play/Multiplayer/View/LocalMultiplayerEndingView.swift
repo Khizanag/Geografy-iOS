@@ -37,7 +37,7 @@ private extension LocalMultiplayerEndingView {
 }
 
 // MARK: - Wording
-/// How an early end reads, on the ending screen and, for the host whose room stays open, above its lobby.
+/// How an early end reads on the ending screen.
 extension LocalMatchEnding {
     var icon: String {
         switch self {

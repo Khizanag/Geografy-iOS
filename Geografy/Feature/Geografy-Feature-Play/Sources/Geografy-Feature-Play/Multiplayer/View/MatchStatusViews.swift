@@ -56,18 +56,26 @@ struct MatchRivalStatus {
             ? Self(text: String(localized: "Answered", bundle: .module), systemImage: "checkmark.circle.fill")
             : Self(text: String(localized: "Thinking", bundle: .module), systemImage: "ellipsis.circle")
     }
+
+    /// Gave up the match: every game shows it the same way, in place of its own status.
+    static var gaveUp: Self {
+        Self(text: String(localized: "Gave Up", bundle: .module), systemImage: "flag.fill")
+    }
 }
 
-/// Every rival in a match, one chip each, with the game's own score and status. Games show it under their prompt.
-struct MatchRivalChips: View {
+/// Every rival in a match, one chip each, with the game's own score and status, after any chips of the game's own,
+/// such as this player's. Games show it under their prompt.
+struct MatchRivalChips<Leading: View>: View {
     let rivals: [MatchRival]
     let score: (MatchRival) -> String
     let status: (MatchRival) -> MatchRivalStatus
+    @ViewBuilder let leading: Leading
 
     var body: some View {
         MatchChipsRow {
+            leading
             ForEach(rivals) { rival in
-                let status = status(rival)
+                let status = rival.hasGivenUp ? .gaveUp : status(rival)
                 MatchOpponentChip(
                     name: rival.name,
                     score: score(rival),
@@ -76,6 +84,16 @@ struct MatchRivalChips: View {
                 )
             }
         }
+    }
+}
+
+extension MatchRivalChips where Leading == EmptyView {
+    init(
+        rivals: [MatchRival],
+        score: @escaping (MatchRival) -> String,
+        status: @escaping (MatchRival) -> MatchRivalStatus
+    ) {
+        self.init(rivals: rivals, score: score, status: status) { EmptyView() }
     }
 }
 

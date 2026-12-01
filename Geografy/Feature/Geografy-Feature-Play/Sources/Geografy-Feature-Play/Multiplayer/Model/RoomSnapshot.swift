@@ -24,7 +24,7 @@ struct RoomPlayer: Codable, Equatable, Identifiable {
     var isReady: Bool
     /// False while their phone is out of reach. The room keeps their seat for a minute.
     var isConnected: Bool
-    /// Gave up the match, or was gone too long: still on its result, no longer playing.
+    /// Left the match, or was gone too long: shown on its result, no longer in the room.
     var hasLeft: Bool
 }
 
@@ -47,6 +47,8 @@ struct MatchSnapshot: Codable {
     var points: [UUID: [Int: Int]]
     /// Players who have played every round.
     var finishedPlayers: Set<UUID>
+    /// Players who gave up: still in the room, watching the others finish, no longer playing.
+    var gaveUpPlayers: Set<UUID>
 }
 
 /// What the host picked for a match, so every phone plays exactly the same game.
@@ -67,14 +69,20 @@ extension RoomSnapshot {
         players.first { $0.id == hostID }
     }
 
-    /// Everyone still playing. In the lobby that's everyone; in a match, those who haven't left it.
+    /// Everyone still in the room. In the lobby that's everyone; in a match, those who haven't left it.
     var activePlayers: [RoomPlayer] {
         players.filter { !$0.hasLeft }
     }
 
-    /// Players whose phone dropped and who still have their seat.
+    /// Everyone the match still waits for: in the room, and not given up.
+    var playingPlayers: [RoomPlayer] {
+        activePlayers.filter { !hasGivenUp($0.id) }
+    }
+
+    /// Players still playing whose phone dropped and who still have their seat. One who gave up never holds the
+    /// match up.
     var reconnectingPlayers: [RoomPlayer] {
-        activePlayers.filter { !$0.isConnected }
+        playingPlayers.filter { !$0.isConnected }
     }
 
     var isInMatch: Bool {
@@ -117,34 +125,49 @@ extension RoomSnapshot {
         match?.finishedPlayers.contains(player) ?? false
     }
 
+    func hasGivenUp(_ player: UUID) -> Bool {
+        match?.gaveUpPlayers.contains(player) ?? false
+    }
+
     /// Everyone still playing has played the round, so the quiz can move on.
     func everyoneScored(round: Int) -> Bool {
-        activePlayers.allSatisfy { hasScored($0.id, round: round) }
+        playingPlayers.allSatisfy { hasScored($0.id, round: round) }
     }
 
-    /// A race ends as soon as anyone finishes; the other games once everyone still playing has.
+    /// A race ends as soon as anyone finishes; the other games once everyone still playing has. Either ends once
+    /// nobody is left playing.
     func isMatchOver(isRace: Bool) -> Bool {
-        let active = activePlayers
+        let playing = playingPlayers
         return isRace
-            ? active.contains { hasFinished($0.id) }
-            : active.allSatisfy { hasFinished($0.id) }
+            ? playing.isEmpty || playing.contains { hasFinished($0.id) }
+            : playing.allSatisfy { hasFinished($0.id) }
     }
 
-    /// Everyone who played the match, best score first, as `player` sees it. Players on the same score share a place,
-    /// and the next place skips past them.
+    /// Everyone who played the match, as `player` sees it: those who played to the end first, best score first, then
+    /// those who gave up or left. Players on the same score share a place, and the next place skips past them.
     func standings(for player: UUID) -> [MatchStanding] {
-        let sorted = players.sorted { score(of: $0.id) > score(of: $1.id) }
+        let sorted = players.sorted(by: ranksAhead)
         return sorted.map { entry in
-            let entryScore = score(of: entry.id)
-            return MatchStanding(
+            MatchStanding(
                 id: entry.id,
                 name: entry.name,
-                score: entryScore,
-                place: 1 + sorted.count(where: { score(of: $0.id) > entryScore }),
+                score: score(of: entry.id),
+                place: 1 + sorted.count(where: { ranksAhead($0, of: entry) }),
                 isPlayer: entry.id == player,
-                hasLeft: entry.hasLeft
+                hasLeft: entry.hasLeft,
+                hasGivenUp: hasGivenUp(entry.id),
+                isPlaying: isInMatch && !entry.hasLeft && !hasGivenUp(entry.id)
             )
         }
+    }
+
+    private func stoppedEarly(_ player: RoomPlayer) -> Bool {
+        player.hasLeft || hasGivenUp(player.id)
+    }
+
+    private func ranksAhead(_ player: RoomPlayer, of other: RoomPlayer) -> Bool {
+        guard stoppedEarly(player) == stoppedEarly(other) else { return !stoppedEarly(player) }
+        return score(of: player.id) > score(of: other.id)
     }
 }
 #endif

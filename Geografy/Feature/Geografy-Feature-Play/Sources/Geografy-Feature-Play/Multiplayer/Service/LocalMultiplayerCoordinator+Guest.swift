@@ -19,6 +19,9 @@ extension LocalMultiplayerCoordinator {
         // What went out while apart never arrived, so the host hears it all again; its copy of the room comes next.
         if room?.match != nil {
             transport.sendToHost(.progress(rounds: ownRounds, finishedRounds: hasFinishedRounds))
+            if hasGivenUp {
+                transport.sendToHost(.givingUp)
+            }
         }
         roomChanged()
     }
@@ -33,7 +36,7 @@ extension LocalMultiplayerCoordinator {
         case .closing(let gaveUp):
             let name = hostName
             end(gaveUp ? .gaveUp(name: name) : .roomClosed(hostName: name))
-        case .ready, .scored, .finishedRounds, .progress, .leaving, .keepAlive:
+        case .ready, .scored, .finishedRounds, .progress, .givingUp, .leaving, .keepAlive:
             break
         }
     }
@@ -89,6 +92,9 @@ private extension LocalMultiplayerCoordinator {
             match.points[playerID, default: [:]].merge(ownRounds) { _, own in own }
             if hasFinishedRounds {
                 match.finishedPlayers.insert(playerID)
+            }
+            if hasGivenUp {
+                match.gaveUpPlayers.insert(playerID)
             }
             adopted.match = match
         }

@@ -1,5 +1,6 @@
 #if !os(tvOS)
 import Geografy_Core_DesignSystem
+import Geografy_Core_Navigation
 import Geografy_Core_Service
 import SwiftUI
 
@@ -11,6 +12,7 @@ public struct LocalMultiplayerEntryScreen: View {
     @Environment(CountryDataService.self) private var countryDataService
     @Environment(DatabaseManager.self) private var database
     @Environment(GeoJSONCache.self) private var geoJSONCache
+    @Environment(Navigator.self) private var navigator
 
     // Created once the screen appears, not in its init, which re-runs on every parent render.
     @State private var coordinator: LocalMultiplayerCoordinator?
@@ -44,6 +46,9 @@ public struct LocalMultiplayerEntryScreen: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { coordinator?.sceneBecameActive() }
             }
+            .onChange(of: coordinator?.state) { _, state in
+                presentMatch(for: state)
+            }
     }
 }
 
@@ -51,7 +56,10 @@ public struct LocalMultiplayerEntryScreen: View {
 private extension LocalMultiplayerEntryScreen {
     var extractedContent: some View {
         Group {
-            if let coordinator, coordinator.state != .idle {
+            if let coordinator, isShowingMatch(coordinator) {
+                // The room's lobby waits under the match, so the match closes back onto it.
+                LocalMultiplayerLobbyScreen(coordinator: coordinator)
+            } else if let coordinator, coordinator.state != .idle {
                 LocalMultiplayerFlowView(coordinator: coordinator)
             } else {
                 entryContent
@@ -192,7 +200,27 @@ private extension LocalMultiplayerEntryScreen {
                 geoJSONCache: geoJSONCache
             )
         }
+        guard coordinator?.state == .idle else { return }
         coordinator?.browseRooms()
+    }
+
+    func isShowingMatch(_ coordinator: LocalMultiplayerCoordinator) -> Bool {
+        navigator.activeCover == Destination(PlayLocalRoute.multiplayerMatch(coordinator))
+    }
+
+    /// A match plays full screen, over the tab bar, from its countdown to its result, and closes once the room is
+    /// back in its lobby or left. A room that ends early says why where it is.
+    func presentMatch(for state: LocalMatchState?) {
+        guard let coordinator else { return }
+        let isShowing = isShowingMatch(coordinator)
+        switch state {
+        case .countdown, .playing, .finished:
+            if !isShowing { navigator.cover(PlayLocalRoute.multiplayerMatch(coordinator)) }
+        case .idle, .lobby, nil:
+            if isShowing { navigator.dismiss() }
+        case .disconnected:
+            break
+        }
     }
 
     func openRoom() {

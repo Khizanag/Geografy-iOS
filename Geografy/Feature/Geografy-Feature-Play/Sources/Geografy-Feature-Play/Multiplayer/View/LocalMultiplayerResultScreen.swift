@@ -4,8 +4,9 @@ import Geografy_Core_DesignSystem
 import Geografy_Core_Service
 import SwiftUI
 
-/// A finished match: this player's score and place, everyone's standings, and who got each round. The room stays
-/// open, so the host can take everyone back to the lobby for another game.
+/// A match's result: this player's score and place, everyone's standings, and who got each round. A player who gave
+/// up sees it while the others still play, the standings changing as they score, until the match ends. The room stays
+/// open after, so the host can take everyone back to the lobby for another game.
 public struct LocalMultiplayerResultScreen: View {
     // MARK: - Properties
     @Environment(XPService.self) private var xpService
@@ -16,6 +17,7 @@ public struct LocalMultiplayerResultScreen: View {
 
     @State private var appeared = false
     @State private var xpAwarded = false
+    @State private var isConfirmingClose = false
 
     // MARK: - Body
     public var body: some View {
@@ -24,7 +26,7 @@ public struct LocalMultiplayerResultScreen: View {
             message: Text(message),
             xpEarned: xpAwarded ? XPRules.multiplayer(won: outcome == .win) : 0,
             primaryAction: playAgainAction,
-            onDone: { coordinator.leave() },
+            onDone: done,
             hero: {
                 IconBadge(resultIcon, color: resultColor, size: .hero)
                     .symbolEffect(.bounce, value: reduceMotion ? false : appeared)
@@ -34,8 +36,22 @@ public struct LocalMultiplayerResultScreen: View {
             details: { details }
         )
         .screenBackground()
-        .onAppear { awardXPOnce() }
+        .onAppear {
+            appeared = true
+            announce()
+            awardXPOnce()
+        }
+        .onChange(of: isLive) {
+            announce()
+            awardXPOnce()
+        }
         .haptic(trigger: xpAwarded) { _, isAwarded in isAwarded && outcome == .win ? .success : nil }
+        .alert("Close the Room?", isPresented: $isConfirmingClose) {
+            Button("Close Room", role: .destructive) { coordinator.leave() }
+            Button("Stay", role: .cancel) {}
+        } message: {
+            Text("The match ends for everyone still playing.")
+        }
     }
 }
 
@@ -52,37 +68,52 @@ private extension LocalMultiplayerResultScreen {
         StatTile(
             value: placeText,
             label: "Place",
-            icon: outcome == .loss ? "list.number" : "crown.fill",
+            icon: outcome == .win || outcome == .tie ? "crown.fill" : "list.number",
             color: DesignSystem.Color.orange
         )
     }
 
+    /// Each round's answers wait for the end, so a player who gave up can't call them out to those still playing.
     var details: some View {
         VStack(spacing: DesignSystem.Spacing.lg) {
             MatchStandingsCard(standings: standings, scoreText: scoreText)
-            MatchRoundSections(
-                rounds: coordinator.matchRounds,
-                game: coordinator.activeGame,
-                players: coordinator.room?.players ?? [],
-                playerID: coordinator.playerID
-            )
+            if !isLive {
+                MatchRoundSections(
+                    rounds: coordinator.matchRounds,
+                    game: coordinator.activeGame,
+                    players: coordinator.room?.players ?? [],
+                    playerID: coordinator.playerID
+                )
+            }
         }
     }
 }
 
 // MARK: - Actions
 private extension LocalMultiplayerResultScreen {
-    func awardXPOnce() {
-        appeared = true
-        guard !xpAwarded else { return }
-        xpAwarded = true
+    func announce() {
         let summary = String(
             localized: "\(resultTitle). You scored \(scoreText(coordinator.playerScore)), in \(placeText) place.",
             bundle: .module
         )
         AccessibilityNotification.Announcement(summary).post()
+    }
+
+    /// Once the match ends, for a player who played it to the end.
+    func awardXPOnce() {
+        guard !isLive, outcome != .gaveUp, !xpAwarded else { return }
+        xpAwarded = true
         let isWin = outcome == .win
         xpService.award(XPRules.multiplayer(won: isWin), source: isWin ? .quizCompletedMedium : .quizCompletedEasy)
+    }
+
+    /// The host's phone is the room, so leaving it while others still play ends their match: it asks first.
+    func done() {
+        if coordinator.isHost, isLive {
+            isConfirmingClose = true
+        } else {
+            coordinator.leave()
+        }
     }
 }
 
@@ -92,19 +123,30 @@ private extension LocalMultiplayerResultScreen {
         case win
         case tie
         case loss
+        case gaveUp
     }
 
     var standings: [MatchStanding] {
         coordinator.standings
     }
 
+    /// Others still play: the standings are live, and the result isn't final yet.
+    var isLive: Bool {
+        coordinator.room?.isInMatch == true
+    }
+
     var outcome: Outcome {
+        if coordinator.hasGivenUp { return .gaveUp }
         guard standings.player?.place == 1 else { return .loss }
         return standings.winners.count == 1 ? .win : .tie
     }
 
     var otherWinnerNames: String {
-        standings.winners.filter { !$0.isPlayer }.map(\.name).formatted(.list(type: .and).locale(locale))
+        names(of: standings.winners.filter { !$0.isPlayer })
+    }
+
+    func names(of standings: [MatchStanding]) -> String {
+        standings.map(\.name).formatted(.list(type: .and).locale(locale))
     }
 
     var resultTitle: String {
@@ -117,6 +159,10 @@ private extension LocalMultiplayerResultScreen {
             String(localized: "You Tied for First", bundle: .module)
         case .loss:
             String(localized: "\(otherWinnerNames) Won", bundle: .module)
+        case .gaveUp where isLive || otherWinnerNames.isEmpty:
+            String(localized: "You Gave Up", bundle: .module)
+        case .gaveUp:
+            String(localized: "\(otherWinnerNames) Won", bundle: .module)
         }
     }
 
@@ -128,12 +174,22 @@ private extension LocalMultiplayerResultScreen {
             String(localized: "You scored the same as \(otherWinnerNames).", bundle: .module)
         case .loss:
             String(localized: "You came \(placeText) of \(standings.count).", bundle: .module)
+        case .gaveUp where isLive:
+            liveSubtitle
+        case .gaveUp:
+            String(localized: "You gave up and came \(placeText) of \(standings.count).", bundle: .module)
         }
     }
 
-    /// A guest learns that the next game is the host's to start.
+    var liveSubtitle: String {
+        let playing = standings.filter(\.isPlaying)
+        guard !playing.isEmpty else { return String(localized: "Your score so far stands.", bundle: .module) }
+        return String(localized: "Your score so far stands. Still playing: \(names(of: playing)).", bundle: .module)
+    }
+
+    /// A guest learns, once the match is over, that the next game is the host's to start.
     var message: String {
-        guard !coordinator.isHost else { return resultSubtitle }
+        guard !coordinator.isHost, !isLive else { return resultSubtitle }
         let hostName = coordinator.room?.host?.name ?? String(localized: "The host", bundle: .module)
         return String(localized: "\(resultSubtitle) \(hostName) can start another game.", bundle: .module)
     }
@@ -141,7 +197,7 @@ private extension LocalMultiplayerResultScreen {
     var resultColor: Color {
         switch outcome {
         case .win: DesignSystem.Color.success
-        case .tie: DesignSystem.Color.warning
+        case .tie, .gaveUp: DesignSystem.Color.warning
         case .loss: DesignSystem.Color.error
         }
     }
@@ -151,12 +207,13 @@ private extension LocalMultiplayerResultScreen {
         case .win: "trophy.fill"
         case .tie: "equal.circle.fill"
         case .loss: "flag.checkered"
+        case .gaveUp: "flag.fill"
         }
     }
 
-    /// The host takes the room back to its lobby, with everyone still in it.
+    /// The host takes the room back to its lobby, with everyone still in it, once the match is over.
     var playAgainAction: GameResultAction? {
-        guard coordinator.isHost else { return nil }
+        guard coordinator.isHost, !isLive else { return nil }
         return GameResultAction("Play Again", systemImage: "arrow.2.squarepath") {
             coordinator.playAgain()
         }

@@ -24,9 +24,6 @@ private extension LocalMultiplayerLobbyScreen {
     var scrollContent: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: DesignSystem.Spacing.xl) {
-                if let notice = coordinator.lobbyNotice {
-                    noticeCallout(notice)
-                }
                 if let room = coordinator.room {
                     RoomPlayersSection(room: room, playerID: coordinator.playerID)
                 }
@@ -40,30 +37,6 @@ private extension LocalMultiplayerLobbyScreen {
             .padding(.vertical, DesignSystem.Spacing.md)
             .readableContentWidth()
         }
-    }
-}
-
-// MARK: - Notice
-private extension LocalMultiplayerLobbyScreen {
-    /// Why the last match ended early, while the room waits for players again.
-    func noticeCallout(_ notice: LocalMatchEnding) -> some View {
-        Callout(tint: DesignSystem.Color.warning) {
-            Label {
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xxs) {
-                    Text(notice.title)
-                        .font(DesignSystem.Font.headline)
-                        .foregroundStyle(DesignSystem.Color.textPrimary)
-                    Text(notice.message)
-                        .font(DesignSystem.Font.subheadline)
-                        .foregroundStyle(DesignSystem.Color.textSecondary)
-                }
-            } icon: {
-                Image(systemName: notice.icon)
-                    .foregroundStyle(DesignSystem.Color.warning)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

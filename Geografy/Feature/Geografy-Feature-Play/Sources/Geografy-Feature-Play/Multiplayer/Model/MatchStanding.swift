@@ -1,6 +1,6 @@
 import Foundation
 
-/// A player's place in a finished match.
+/// A player's place in a match, final once it ends.
 struct MatchStanding: Identifiable, Equatable {
     let id: UUID
     let name: String
@@ -9,8 +9,12 @@ struct MatchStanding: Identifiable, Equatable {
     let place: Int
     /// This phone's player.
     let isPlayer: Bool
-    /// Gave up, or dropped for good, before the end.
+    /// Left the room, or dropped for good, before the end.
     let hasLeft: Bool
+    /// Gave up and watched the others finish. Ranked below everyone who played to the end.
+    let hasGivenUp: Bool
+    /// Still playing, while the match goes on.
+    let isPlaying: Bool
 }
 
 // MARK: - Outcome

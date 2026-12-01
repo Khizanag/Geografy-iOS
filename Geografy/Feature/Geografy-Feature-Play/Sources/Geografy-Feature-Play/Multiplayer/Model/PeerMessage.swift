@@ -14,7 +14,9 @@ enum PeerMessage: Codable {
     case finishedRounds
     /// Everything the sender played in this match, sent on reconnecting, since what went out while apart was lost.
     case progress(rounds: [Int: Int], finishedRounds: Bool)
-    /// The sender left the room or gave up the match.
+    /// The sender gave up the match: no longer playing, but staying to watch the others finish.
+    case givingUp
+    /// The sender left the room.
     case leaving
 
     // MARK: Host to guests

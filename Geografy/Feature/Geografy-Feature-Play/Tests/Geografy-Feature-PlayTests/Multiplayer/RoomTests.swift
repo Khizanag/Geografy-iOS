@@ -141,6 +141,56 @@ struct RoomTests {
         #expect(room.score(of: Self.third) == 1)
     }
 
+    // MARK: - Giving Up
+    @Test("A player who gave up holds nothing up: no round, no finish, no dropped phone")
+    func gaveUpHoldsNothingUp() {
+        var room = Self.room(stage: .playing, points: [Self.host: [0: 1], Self.guest: [0: 0]])
+        room.match?.gaveUpPlayers = [Self.third]
+        room.players[2].isConnected = false
+
+        #expect(room.everyoneScored(round: 0))
+        #expect(!room.isPaused)
+        #expect(room.playingPlayers.map(\.id) == [Self.host, Self.guest])
+        #expect(room.activePlayers.count == 3)
+
+        room.match?.finishedPlayers = [Self.host, Self.guest]
+        #expect(room.isMatchOver(isRace: false))
+    }
+
+    @Test("The match goes on while anyone still plays, and ends once nobody does")
+    func matchGoesOnAfterGivingUp() {
+        var room = Self.room(stage: .playing)
+        room.match?.gaveUpPlayers = [Self.host, Self.guest]
+        #expect(!room.isMatchOver(isRace: true))
+        #expect(!room.isMatchOver(isRace: false))
+
+        room.match?.gaveUpPlayers.insert(Self.third)
+        #expect(room.isMatchOver(isRace: true))
+        #expect(room.isMatchOver(isRace: false))
+    }
+
+    @Test("Whoever played to the end ranks above whoever gave up or left, whatever the score")
+    func standingsAfterGivingUp() {
+        var room = Self.room(
+            stage: .playing,
+            points: [Self.host: [0: 1, 1: 1, 2: 1], Self.guest: [0: 1], Self.third: [0: 1, 1: 1]]
+        )
+        room.match?.gaveUpPlayers = [Self.host]
+
+        let live = room.standings(for: Self.host)
+        #expect(live.map(\.id) == [Self.third, Self.guest, Self.host])
+        #expect(live.map(\.place) == [1, 2, 3])
+        #expect(live.map(\.isPlaying) == [true, true, false])
+        #expect(live.player?.hasGivenUp == true)
+
+        room.players[1].hasLeft = true
+        room.stage = .finished
+        let final = room.standings(for: Self.host)
+        #expect(final.map(\.id) == [Self.third, Self.host, Self.guest])
+        #expect(final.map(\.place) == [1, 2, 3])
+        #expect(final.allSatisfy { !$0.isPlaying })
+    }
+
     // MARK: - Messages
     @Test("A room reaches every phone whole: players, stage, and everyone's points")
     func roomRoundTrip() throws {
@@ -153,6 +203,17 @@ struct RoomTests {
         #expect(decoded.players == room.players)
         #expect(decoded.stage == .playing)
         #expect(decoded.match?.points == room.match?.points)
+        #expect(decoded.match?.gaveUpPlayers == room.match?.gaveUpPlayers)
+    }
+
+    @Test("Giving up survives the trip to the host")
+    func givingUpRoundTrip() throws {
+        let decoded = try PeerMessage.decode(from: PeerMessage.givingUp.encode())
+
+        guard case .givingUp = decoded else {
+            Issue.record("Expected giving up")
+            return
+        }
     }
 
     @Test("A player back after a drop sends every round they played meanwhile")
@@ -260,7 +321,8 @@ extension RoomTests {
             content: content ?? .quiz([]),
             questionIndex: 0,
             points: points,
-            finishedPlayers: []
+            finishedPlayers: [],
+            gaveUpPlayers: []
         )
         return RoomSnapshot(
             roomID: roomID,

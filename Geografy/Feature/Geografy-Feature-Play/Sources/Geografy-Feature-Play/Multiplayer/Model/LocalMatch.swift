@@ -21,6 +21,8 @@ struct MatchRival: Identifiable, Equatable {
     let score: Int
     let scoredRounds: Set<Int>
     let hasFinished: Bool
+    /// Gave up: no longer playing, so nothing waits for them.
+    let hasGivenUp: Bool
 
     /// Whether they've played this round, such as locking in a pin or answering a question.
     func hasScored(round: Int) -> Bool {
@@ -32,12 +34,12 @@ struct MatchRival: Identifiable, Equatable {
 extension LocalMatch {
     /// Who a round still waits for: a rival's name, or how many, when several haven't played it yet.
     func waitingName(round: Int) -> String? {
-        waitingName(for: rivals.filter { !$0.hasScored(round: round) })
+        waitingName(for: rivals.filter { !$0.hasGivenUp && !$0.hasScored(round: round) })
     }
 
     /// Who the end of the match waits for, once this player has played every round.
     var finishWaitingName: String? {
-        waitingName(for: rivals.filter { !$0.hasFinished })
+        waitingName(for: rivals.filter { !$0.hasGivenUp && !$0.hasFinished })
     }
 
     private func waitingName(for waiting: [MatchRival]) -> String? {

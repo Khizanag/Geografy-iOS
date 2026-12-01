@@ -18,6 +18,8 @@ enum PlayLocalRoute: Route {
     case lesson(LearningModule, Lesson)
     /// Multiplayer opened from a game's setup page, which a hosted match starts with.
     case multiplayer(LocalMatchPreset)
+    /// A multiplayer match, full screen over the tab bar from its countdown to its result.
+    case multiplayerMatch(LocalMultiplayerCoordinator)
     case pinDropGame(PinDropConfiguration)
     case quizPackDetail(packID: String)
     case speedRunSession(region: QuizRegion)
@@ -70,6 +72,8 @@ private extension RouteRegistry {
             case .learningModule(let module): ModuleLessonsScreen(module: module)
             case let .lesson(module, lesson): LessonScreen(module: module, lesson: lesson)
             case .multiplayer(let preset): LocalMultiplayerEntryScreen(preset: preset)
+            case .multiplayerMatch(let coordinator):
+                LocalMultiplayerFlowView(coordinator: coordinator).hideNavigationCloseButton()
             case .pinDropGame(let configuration): PinDropScreen(configuration: configuration)
             case .quizPackDetail(let packID): QuizPackDetailScreen(packID: packID)
             case .speedRunSession(let region): SpeedRunSessionScreen(region: region)

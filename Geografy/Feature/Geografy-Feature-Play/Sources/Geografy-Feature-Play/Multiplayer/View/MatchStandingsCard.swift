@@ -2,8 +2,8 @@
 import Geografy_Core_DesignSystem
 import SwiftUI
 
-/// Everyone's place in a finished match, best score first: the winners crowned, this player marked, and anyone who
-/// left before the end still listed with what they'd scored.
+/// Everyone's place in a match, final once it ends: those who played to the end first, best score first, the winners
+/// crowned and this player marked, then whoever gave up or left, still listed with what they'd scored.
 struct MatchStandingsCard: View {
     // MARK: - Properties
     let standings: [MatchStanding]
@@ -65,12 +65,20 @@ private extension MatchStandingsCard {
         .frame(width: RowListCardLayout.iconBadgeWidth)
     }
 
+    /// Who this is, and how their match went when it wasn't to the end, such as "You · Gave up".
     func note(for standing: MatchStanding) -> String? {
-        switch (standing.isPlayer, standing.hasLeft) {
-        case (true, _): String(localized: "You", bundle: .module)
-        case (false, true): String(localized: "Left early", bundle: .module)
-        case (false, false): nil
-        }
+        let notes = [
+            standing.isPlayer ? String(localized: "You", bundle: .module) : nil,
+            progressNote(for: standing),
+        ].compactMap(\.self)
+        return notes.isEmpty ? nil : notes.joined(separator: " · ")
+    }
+
+    func progressNote(for standing: MatchStanding) -> String? {
+        if standing.hasLeft { return String(localized: "Left early", bundle: .module) }
+        if standing.hasGivenUp { return String(localized: "Gave up", bundle: .module) }
+        if standing.isPlaying { return String(localized: "Still playing", bundle: .module) }
+        return nil
     }
 }
 #endif

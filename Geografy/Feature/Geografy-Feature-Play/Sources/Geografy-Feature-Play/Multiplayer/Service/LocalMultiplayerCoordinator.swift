@@ -30,8 +30,6 @@ public final class LocalMultiplayerCoordinator {
     /// This guest's link to its room dropped: its game waits while it finds the room again.
     var isReconnecting = false
     var ending: LocalMatchEnding?
-    /// Why the host's match ended early and its room went back to the lobby, such as the last guest giving up.
-    var lobbyNotice: LocalMatchEnding?
     /// The quiz's questions, built once per match.
     var questions: [QuizQuestion] = []
 
@@ -56,6 +54,8 @@ public final class LocalMultiplayerCoordinator {
     /// This player's rounds in the match: its own truth, laid over each copy of the room a guest gets.
     var ownRounds: [Int: Int] = [:]
     var hasFinishedRounds = false
+    /// This player gave up the match: it watches the others finish from its result.
+    var hasGivenUp = false
     /// A guest's I'm Ready, kept until the host's copy of the room says so too.
     var hasSentReady = false
     var builtMatchID: UUID?
@@ -147,7 +147,7 @@ extension LocalMultiplayerCoordinator {
     /// Leaves the room, the match, or its result, and goes back to the rooms nearby. Everyone else hears why.
     public func leave() {
         if isHost {
-            transport.send(.closing(gaveUp: room?.isInMatch ?? false), to: connectedPeers)
+            transport.send(.closing(gaveUp: false), to: connectedPeers)
         } else {
             transport.sendToHost(.leaving)
         }
@@ -182,9 +182,24 @@ extension LocalMultiplayerCoordinator {
         record(round: index, points: questions[index].correctOptionID == optionID ? 1 : 0)
     }
 
+    /// Stops playing for this player. Its score so far stands, the match goes on for everyone else, and this phone
+    /// shows the standings as they change until the match ends.
+    public func giveUp() {
+        guard room?.isInMatch == true, !hasGivenUp else { return }
+        hasGivenUp = true
+        questionTimerTask?.cancel()
+        if isHost {
+            hostGiveUp(playerID)
+        } else {
+            room?.match?.gaveUpPlayers.insert(playerID)
+            roomChanged()
+            transport.sendToHost(.givingUp)
+        }
+    }
+
     /// Plays a round for this player, once: kept as its own, and reported to the host or, on the host, to everyone.
     func record(round: Int, points: Int) {
-        guard room?.stage == .playing, room?.match != nil, ownRounds[round] == nil else { return }
+        guard room?.stage == .playing, room?.match != nil, !hasGivenUp, ownRounds[round] == nil else { return }
         ownRounds[round] = points
         if round == questionIndex {
             questionTimerTask?.cancel()
@@ -208,7 +223,8 @@ extension LocalMultiplayerCoordinator: LocalMatch {
                 name: player.name,
                 score: room.score(of: player.id),
                 scoredRounds: Set(room.match?.points[player.id]?.keys.map { $0 } ?? []),
-                hasFinished: room.hasFinished(player.id)
+                hasFinished: room.hasFinished(player.id),
+                hasGivenUp: room.hasGivenUp(player.id)
             )
         }
     }
@@ -222,7 +238,7 @@ extension LocalMultiplayerCoordinator: LocalMatch {
     }
 
     func didFinishRounds() {
-        guard room?.stage == .playing, !hasFinishedRounds else { return }
+        guard room?.stage == .playing, !hasFinishedRounds, !hasGivenUp else { return }
         hasFinishedRounds = true
         if isHost {
             hostMarkFinished(playerID)
@@ -261,4 +277,15 @@ private extension LocalMultiplayerCoordinator {
     }
 }
 
+// MARK: - Hashable
+/// A room's coordinator is the room, so a route can carry it to the match's full-screen cover.
+extension LocalMultiplayerCoordinator: Hashable {
+    nonisolated public static func == (lhs: LocalMultiplayerCoordinator, rhs: LocalMultiplayerCoordinator) -> Bool {
+        lhs === rhs
+    }
+
+    nonisolated public func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(self))
+    }
+}
 #endif

@@ -45,27 +45,24 @@ private extension LocalMultiplayerMatchScreen {
     var scoreBar: some View {
         VStack(spacing: DesignSystem.Spacing.xs) {
             QuestionCounterPill(current: coordinator.questionIndex + 1, total: coordinator.questions.count)
-            MatchChipsRow {
-                chip(
-                    name: String(localized: "You", bundle: .module),
-                    score: coordinator.playerScore,
-                    hasAnswered: hasAnswered
-                )
-                ForEach(coordinator.rivals) { rival in
-                    chip(
-                        name: rival.name,
-                        score: rival.score,
-                        hasAnswered: rival.hasScored(round: coordinator.questionIndex)
-                    )
-                }
-            }
+            MatchRivalChips(
+                rivals: coordinator.rivals,
+                score: { "\($0.score)" },
+                status: { .answering(hasAnswered: $0.hasScored(round: coordinator.questionIndex)) },
+                leading: { ownChip }
+            )
         }
         .padding(.top, DesignSystem.Spacing.xs)
     }
 
-    func chip(name: String, score: Int, hasAnswered: Bool) -> some View {
+    var ownChip: some View {
         let status = MatchRivalStatus.answering(hasAnswered: hasAnswered)
-        return MatchOpponentChip(name: name, score: "\(score)", status: status.text, systemImage: status.systemImage)
+        return MatchOpponentChip(
+            name: String(localized: "You", bundle: .module),
+            score: "\(coordinator.playerScore)",
+            status: status.text,
+            systemImage: status.systemImage
+        )
     }
 
     var progressBar: some View {

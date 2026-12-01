@@ -2,8 +2,8 @@
 import Geografy_Core_DesignSystem
 import SwiftUI
 
-/// A room from lobby to result. The system back button is hidden throughout: leaving goes through Close in the lobby
-/// or Give Up in a match, confirmed while anyone else would be affected, so the other phones are told.
+/// A room from lobby to result. The system back button is hidden throughout: leaving goes through Close in the lobby,
+/// and a match is given up, not left, so its player stays to see everyone's result. Both are confirmed first.
 struct LocalMultiplayerFlowView: View {
     // MARK: - Properties
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,7 +25,7 @@ struct LocalMultiplayerFlowView: View {
             .navigationBarBackButtonHidden()
             .toolbar { exitToolbar }
             .alert(exitTitle, isPresented: $isConfirmingExit) {
-                Button(exitButtonTitle, role: .destructive) { coordinator.leave() }
+                Button(exitButtonTitle, role: .destructive, action: confirmExit)
                 Button(stayButtonTitle, role: .cancel) {}
             } message: {
                 Text(exitMessage)
@@ -131,6 +131,14 @@ private extension LocalMultiplayerFlowView {
         coordinator.room?.host?.name ?? String(localized: "The host", bundle: .module)
     }
 
+    func confirmExit() {
+        if isInMatch {
+            coordinator.giveUp()
+        } else {
+            coordinator.leave()
+        }
+    }
+
     /// A room with nobody else in it closes without asking.
     func close() {
         if (coordinator.room?.players.count ?? 0) > 1 {
@@ -146,16 +154,11 @@ private extension LocalMultiplayerFlowView {
     }
 
     var exitMessage: String {
-        let others = coordinator.rivals
-        if isInMatch, coordinator.isHost {
-            return String(localized: "The match ends for everyone, and they see that you gave up.", bundle: .module)
-        }
-        if isInMatch, others.count > 1 {
-            return String(localized: "You leave the match, and the others play on without you.", bundle: .module)
-        }
         if isInMatch {
-            let name = others.first?.name ?? hostName
-            return String(localized: "The match ends, and \(name) sees that you gave up.", bundle: .module)
+            return String(
+                localized: "You stop playing, and your score so far stands. You see everyone's result as they finish.",
+                bundle: .module
+            )
         }
         if coordinator.isHost {
             return String(localized: "Everyone in it goes back to the list of rooms.", bundle: .module)
