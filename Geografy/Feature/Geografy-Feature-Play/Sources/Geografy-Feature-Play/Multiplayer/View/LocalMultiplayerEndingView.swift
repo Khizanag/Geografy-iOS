@@ -2,8 +2,8 @@
 import Geografy_Core_DesignSystem
 import SwiftUI
 
-/// What happened when a lobby or match ends early: the other player gave up, closed the lobby, or dropped. It
-/// offers the same role again, so a host can wait for someone new and a guest can look for another game.
+/// What happened when a room ends early: the host gave up or closed it, the last other player left, or the link
+/// stayed down. Done goes back to the rooms nearby.
 struct LocalMultiplayerEndingView: View {
     // MARK: - Properties
     let coordinator: LocalMultiplayerCoordinator
@@ -13,69 +13,66 @@ struct LocalMultiplayerEndingView: View {
         MultiplayerNoticeView(icon: icon, title: title, message: message)
             .navigationTitle("Multiplayer")
             .navigationBarTitleDisplayMode(.inline)
-            .bottomActionBar { buttons }
-    }
-}
-
-// MARK: - Subviews
-private extension LocalMultiplayerEndingView {
-    var buttons: some View {
-        ButtonRow {
-            GlassButton("Done", systemImage: "checkmark", role: .secondary, fullWidth: true) {
-                coordinator.leave()
+            .bottomActionBar {
+                GlassButton("Done", systemImage: "checkmark", fullWidth: true) {
+                    coordinator.leave()
+                }
             }
-            GlassButton(
-                coordinator.isHost ? "Host Again" : "Find a Game",
-                systemImage: coordinator.isHost ? "antenna.radiowaves.left.and.right" : "magnifyingglass",
-                fullWidth: true,
-                action: playAgain
-            )
-        }
     }
 }
 
 // MARK: - Helpers
 private extension LocalMultiplayerEndingView {
     var icon: String {
-        switch coordinator.ending {
-        case .opponentGaveUp: "flag.fill"
-        case .hostClosedLobby: "door.left.hand.open"
+        coordinator.ending?.icon ?? "wifi.slash"
+    }
+
+    var title: String {
+        coordinator.ending?.title ?? String(localized: "Connection Lost", bundle: .module)
+    }
+
+    var message: String {
+        coordinator.ending?.message ?? String(localized: "Stay close, with Wi-Fi or Bluetooth on.", bundle: .module)
+    }
+}
+
+// MARK: - Wording
+/// How an early end reads, on the ending screen and, for the host whose room stays open, above its lobby.
+extension LocalMatchEnding {
+    var icon: String {
+        switch self {
+        case .gaveUp: "flag.fill"
+        case .roomClosed: "door.left.hand.open"
         case .questionsFailed: "exclamationmark.triangle.fill"
-        case .connectionLost, nil: "wifi.slash"
+        case .connectionLost: "wifi.slash"
         }
     }
 
     var title: String {
-        switch coordinator.ending {
-        case .opponentGaveUp(let name): String(localized: "\(name) Gave Up", bundle: .module)
-        case .hostClosedLobby(let name): String(localized: "\(name) Closed the Lobby", bundle: .module)
+        switch self {
+        case .gaveUp(let name): String(localized: "\(name) Gave Up", bundle: .module)
+        case .roomClosed(let hostName): String(localized: "\(hostName) Closed the Room", bundle: .module)
         case .questionsFailed: String(localized: "Couldn't Start the Match", bundle: .module)
-        case .connectionLost, nil: String(localized: "Connection Lost", bundle: .module)
+        case .connectionLost: String(localized: "Connection Lost", bundle: .module)
         }
     }
 
-    var message: LocalizedStringKey {
-        switch coordinator.ending {
-        case .opponentGaveUp:
-            "The match ended early, so it doesn't count."
-        case .hostClosedLobby:
-            "Look for another game nearby, or host one yourself."
+    var message: String {
+        switch self {
+        case .gaveUp:
+            String(localized: "The match ended early, so it doesn't count.", bundle: .module)
+        case .roomClosed:
+            String(localized: "Join another room nearby, or open one yourself.", bundle: .module)
         case .questionsFailed:
-            "This phone couldn't load the host's questions. Make sure both phones have the latest Geografy."
+            String(
+                localized: "This phone couldn't load the host's questions. Update Geografy on every phone.",
+                bundle: .module
+            )
         case .connectionLost(let name):
-            "The connection to \(name) dropped. Stay close, on the same Wi-Fi or with Bluetooth on."
-        case nil:
-            "The connection to the other player dropped. Stay close, on the same Wi-Fi or with Bluetooth on."
-        }
-    }
-
-    func playAgain() {
-        let wasHost = coordinator.isHost
-        coordinator.leave()
-        if wasHost {
-            coordinator.startHosting()
-        } else {
-            coordinator.startBrowsing()
+            String(
+                localized: "The connection to \(name) stayed down too long. Stay close, with Wi-Fi or Bluetooth on.",
+                bundle: .module
+            )
         }
     }
 }

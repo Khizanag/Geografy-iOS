@@ -158,17 +158,17 @@ extension GameGuide {
         pages: [
             page(
                 "Play Nearby",
-                "Play against a friend on another phone. No account or internet needed.",
-                step("antenna.radiowaves.left.and.right", "Host", "Pick the game and wait for your friend"),
-                step("magnifyingglass", "Join", "Find your friend's game and tap I'm Ready"),
-                step("wifi", "Stay Close", "Both phones on the same Wi-Fi or with Bluetooth on")
+                "Play with up to 8 friends on their own phones. No account or internet needed.",
+                step("antenna.radiowaves.left.and.right", "Open a Room", "Pick the game; friends nearby see your room"),
+                step("person.badge.plus", "Join", "Tap a room nearby, then I'm Ready"),
+                step("wifi", "Stay Close", "Every phone on the same Wi-Fi or with Bluetooth on")
             ),
             page(
-                "Head to Head",
-                "Every game plays head to head. You both get the same questions, map, or grid.",
+                "Same Game for All",
+                "Everyone gets the same questions, map, or grid. A dropped phone pauses the game until it's back.",
                 step("person.2.fill", "From Any Game", "Tap the two-person button beside a game's Start"),
                 step("flag.checkered", "Races", "In Speed Run and Word Search, the first to finish wins"),
-                step("list.bullet", "Compare", "See who got each country, word, or pin, then ask for a rematch")
+                step("list.number", "Standings", "See everyone's place and who got each round; the host can play again")
             ),
         ]
     )

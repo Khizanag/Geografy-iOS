@@ -20,7 +20,7 @@ struct PinDropScreen: View {
     #endif
 
     let configuration: PinDropConfiguration
-    /// Set when playing against another phone; the match then picks the countries and paces the rounds.
+    /// Set when playing against other phones; the match then picks the countries and paces the rounds.
     let match: (any LocalMatch)?
     /// The host's countries, in the host's order, when playing a match.
     private let matchCountryCodes: [String]
@@ -178,7 +178,7 @@ private extension PinDropScreen {
     var overlay: some View {
         if let game {
             if game.phase == .finished, let match {
-                MatchWaitingCard(opponentName: match.opponentName)
+                MatchWaitingCard(match: match)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .padding(DesignSystem.Spacing.md)
             } else if game.phase == .finished {
@@ -196,7 +196,7 @@ private extension PinDropScreen {
                 VStack(spacing: DesignSystem.Spacing.xs) {
                     prompt(for: game)
                     if let match {
-                        opponentChip(match, round: game.currentIndex)
+                        rivalChips(match, round: game.currentIndex)
                     }
                     Spacer(minLength: 0)
                     controls(for: game)
@@ -246,7 +246,7 @@ private extension PinDropScreen {
                     PinDropRevealCard(
                         result: result,
                         isLastRound: game.isLastRound,
-                        waitingFor: waitingName(round: game.currentIndex),
+                        waitingFor: match?.waitingName(round: game.currentIndex),
                         onNext: advance
                     )
                         .id(result.id)
@@ -261,23 +261,20 @@ private extension PinDropScreen {
         .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.3), value: game.pin == nil)
     }
 
-    /// The other player's total and whether they've locked in this round.
-    func opponentChip(_ match: any LocalMatch, round: Int) -> some View {
-        let isLocked = match.hasOpponentScored(round: round)
-        return MatchOpponentChip(
-            name: match.opponentName,
-            score: PinDropStyle.points(Double(match.opponentScore), locale: locale),
-            status: isLocked
-                ? String(localized: "Locked in", bundle: .module)
-                : String(localized: "Aiming", bundle: .module),
-            systemImage: isLocked ? "checkmark.circle.fill" : "scope"
+    /// Everyone else's total and whether they've locked in this round.
+    func rivalChips(_ match: any LocalMatch, round: Int) -> some View {
+        MatchRivalChips(
+            rivals: match.rivals,
+            score: { PinDropStyle.points(Double($0.score), locale: locale) },
+            status: { rival in
+                rival.hasScored(round: round)
+                    ? MatchRivalStatus(
+                        text: String(localized: "Locked in", bundle: .module),
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    : MatchRivalStatus(text: String(localized: "Aiming", bundle: .module), systemImage: "scope")
+            }
         )
-    }
-
-    /// Who the next round waits for, when the other player hasn't locked this one in yet.
-    func waitingName(round: Int) -> String? {
-        guard let match, !match.hasOpponentScored(round: round) else { return nil }
-        return match.opponentName
     }
 
     func tapHint(picksCountries: Bool) -> some View {

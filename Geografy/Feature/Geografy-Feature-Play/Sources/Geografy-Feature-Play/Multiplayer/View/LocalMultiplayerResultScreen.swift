@@ -4,6 +4,8 @@ import Geografy_Core_DesignSystem
 import Geografy_Core_Service
 import SwiftUI
 
+/// A finished match: this player's score and place, everyone's standings, and who got each round. The room stays
+/// open, so the host can take everyone back to the lobby for another game.
 public struct LocalMultiplayerResultScreen: View {
     // MARK: - Properties
     @Environment(XPService.self) private var xpService
@@ -20,51 +22,51 @@ public struct LocalMultiplayerResultScreen: View {
         GameResultLayout(
             title: Text(resultTitle),
             message: Text(message),
-            xpEarned: xpAwarded ? XPRules.multiplayer(won: isWin) : 0,
-            primaryAction: rematchAction,
+            xpEarned: xpAwarded ? XPRules.multiplayer(won: outcome == .win) : 0,
+            primaryAction: playAgainAction,
             onDone: { coordinator.leave() },
             hero: {
                 IconBadge(resultIcon, color: resultColor, size: .hero)
                     .symbolEffect(.bounce, value: reduceMotion ? false : appeared)
                     .accessibilityHidden(true)
             },
-            stats: { scores },
-            details: {
-                MatchRoundSections(
-                    rounds: coordinator.matchRounds,
-                    game: coordinator.activeGame,
-                    opponentName: opponentName
-                )
-            }
+            stats: { stats },
+            details: { details }
         )
         .screenBackground()
         .onAppear { awardXPOnce() }
-        .haptic(trigger: xpAwarded) { _, isAwarded in isAwarded && isWin ? .success : nil }
-        .alert("Rematch?", isPresented: $coordinator.rematchRequested) {
-            Button("Play Again") { coordinator.acceptRematch() }
-            Button("Not Now", role: .cancel) { coordinator.declineRematch() }
-        } message: {
-            Text("\(opponentName) wants to play again with the same settings.")
-        }
+        .haptic(trigger: xpAwarded) { _, isAwarded in isAwarded && outcome == .win ? .success : nil }
     }
 }
 
 // MARK: - Subviews
 private extension LocalMultiplayerResultScreen {
     @ViewBuilder
-    var scores: some View {
+    var stats: some View {
         StatTile(
             value: scoreText(coordinator.playerScore),
-            label: "You",
-            icon: coordinator.playerScore > coordinator.opponentScore ? "crown.fill" : "person.fill",
-            color: PairSide.left.color
+            label: "Your Score",
+            icon: "star.fill",
+            color: LocalMultiplayerEntryScreen.color
         )
         StatTile(
-            value: scoreText(coordinator.opponentScore),
-            label: LocalizedStringKey(coordinator.opponent?.displayName ?? "Opponent"),
-            icon: coordinator.opponentScore > coordinator.playerScore ? "crown.fill" : "person.fill",
-            color: PairSide.right.color
+            value: placeText,
+            label: "Place",
+            icon: outcome == .loss ? "list.number" : "crown.fill",
+            color: DesignSystem.Color.orange
         )
+    }
+
+    var details: some View {
+        VStack(spacing: DesignSystem.Spacing.lg) {
+            MatchStandingsCard(standings: standings, scoreText: scoreText)
+            MatchRoundSections(
+                rounds: coordinator.matchRounds,
+                game: coordinator.activeGame,
+                players: coordinator.room?.players ?? [],
+                playerID: coordinator.playerID
+            )
+        }
     }
 }
 
@@ -74,98 +76,105 @@ private extension LocalMultiplayerResultScreen {
         appeared = true
         guard !xpAwarded else { return }
         xpAwarded = true
-        let opponentName = coordinator.opponent?.displayName ?? "Opponent"
-        let scores = "You \(coordinator.playerScore), \(opponentName) \(coordinator.opponentScore)."
-        let announcement = "\(resultTitle) \(scores)"
-        AccessibilityNotification.Announcement(announcement).post()
+        let summary = String(
+            localized: "\(resultTitle). You scored \(scoreText(coordinator.playerScore)), in \(placeText) place.",
+            bundle: .module
+        )
+        AccessibilityNotification.Announcement(summary).post()
+        let isWin = outcome == .win
         xpService.award(XPRules.multiplayer(won: isWin), source: isWin ? .quizCompletedMedium : .quizCompletedEasy)
     }
 }
 
-// MARK: - Helpers
+// MARK: - Outcome
 private extension LocalMultiplayerResultScreen {
-    /// Points in Pin Drop; elsewhere what was got right or found, out of all there was.
-    func scoreText(_ score: Int) -> String {
-        switch coordinator.activeGame {
-        case .quiz: "\(score)/\(coordinator.questions.count)"
-        case .mapPuzzle: "\(score)/\(coordinator.mapPuzzleRounds.count)"
-        case .pinDrop: PinDropStyle.points(Double(score), locale: locale)
-        case .speedRun: "\(score)/\(coordinator.speedRunCountryCount)"
-        case .wordSearch: "\(score)/\(coordinator.wordSearchPuzzle?.words.count ?? 0)"
+    enum Outcome {
+        case win
+        case tie
+        case loss
+    }
+
+    var standings: [MatchStanding] {
+        coordinator.standings
+    }
+
+    var outcome: Outcome {
+        guard standings.player?.place == 1 else { return .loss }
+        return standings.winners.count == 1 ? .win : .tie
+    }
+
+    var otherWinnerNames: String {
+        standings.winners.filter { !$0.isPlayer }.map(\.name).formatted(.list(type: .and).locale(locale))
+    }
+
+    var resultTitle: String {
+        switch outcome {
+        case .win:
+            String(localized: "You Won", bundle: .module)
+        case .tie where standings.count == 2:
+            String(localized: "It's a Draw", bundle: .module)
+        case .tie:
+            String(localized: "You Tied for First", bundle: .module)
+        case .loss:
+            String(localized: "\(otherWinnerNames) Won", bundle: .module)
         }
     }
 
-    var opponentName: String {
-        coordinator.opponent?.displayName ?? String(localized: "Opponent", bundle: .module)
-    }
-
-    /// Rematch until the other player leaves; while waiting for their answer, a button that says so.
-    var rematchAction: GameResultAction? {
-        if coordinator.opponentLeftAfterMatch { return nil }
-        if coordinator.isAwaitingRematch {
-            return GameResultAction("Waiting...", systemImage: "hourglass") {}
-        }
-        return GameResultAction("Rematch", systemImage: "arrow.2.squarepath") {
-            coordinator.requestRematch()
+    var resultSubtitle: String {
+        switch outcome {
+        case .win:
+            String(localized: "Nobody scored more than you.", bundle: .module)
+        case .tie:
+            String(localized: "You scored the same as \(otherWinnerNames).", bundle: .module)
+        case .loss:
+            String(localized: "You came \(placeText) of \(standings.count).", bundle: .module)
         }
     }
 
+    /// A guest learns that the next game is the host's to start.
     var message: String {
-        if coordinator.opponentLeftAfterMatch {
-            return String(localized: "\(opponentName) left, so there's no rematch.", bundle: .module)
-        }
-        if coordinator.rematchDeclined {
-            return String(localized: "\(opponentName) doesn't want a rematch right now.", bundle: .module)
-        }
-        if coordinator.isAwaitingRematch {
-            return String(localized: "Asked \(opponentName) for a rematch.", bundle: .module)
-        }
-        return resultSubtitle
+        guard !coordinator.isHost else { return resultSubtitle }
+        let hostName = coordinator.room?.host?.name ?? String(localized: "The host", bundle: .module)
+        return String(localized: "\(resultSubtitle) \(hostName) can start another game.", bundle: .module)
     }
-
-    var isWin: Bool { coordinator.playerScore > coordinator.opponentScore }
-    var isDraw: Bool { coordinator.playerScore == coordinator.opponentScore }
 
     var resultColor: Color {
-        switch resultOutcome {
+        switch outcome {
         case .win: DesignSystem.Color.success
-        case .draw: DesignSystem.Color.warning
+        case .tie: DesignSystem.Color.warning
         case .loss: DesignSystem.Color.error
         }
     }
 
     var resultIcon: String {
-        switch resultOutcome {
+        switch outcome {
         case .win: "trophy.fill"
-        case .draw: "equal.circle.fill"
-        case .loss: "xmark.circle.fill"
+        case .tie: "equal.circle.fill"
+        case .loss: "flag.checkered"
         }
     }
 
-    var resultTitle: String {
-        switch resultOutcome {
-        case .win: "You Won"
-        case .draw: "It's a Draw"
-        case .loss: "Your Opponent Won"
+    /// The host takes the room back to its lobby, with everyone still in it.
+    var playAgainAction: GameResultAction? {
+        guard coordinator.isHost else { return nil }
+        return GameResultAction("Play Again", systemImage: "arrow.2.squarepath") {
+            coordinator.playAgain()
         }
     }
 
-    var resultSubtitle: String {
-        switch resultOutcome {
-        case .win: "You scored more than your opponent."
-        case .draw: "You scored the same."
-        case .loss: "Ask for a rematch to play again."
-        }
+    var placeText: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        formatter.locale = locale
+        let place = standings.player?.place ?? standings.count
+        return formatter.string(from: place as NSNumber) ?? "\(place)"
     }
 
-    enum ResultOutcome {
-        case win
-        case draw
-        case loss
-    }
-
-    var resultOutcome: ResultOutcome {
-        if isWin { .win } else if isDraw { .draw } else { .loss }
+    /// Points in Pin Drop; elsewhere what was got right or found, out of all there was.
+    func scoreText(_ score: Int) -> String {
+        coordinator.activeGame == .pinDrop
+            ? PinDropStyle.points(Double(score), locale: locale)
+            : "\(score)/\(coordinator.roundCount)"
     }
 }
 #endif

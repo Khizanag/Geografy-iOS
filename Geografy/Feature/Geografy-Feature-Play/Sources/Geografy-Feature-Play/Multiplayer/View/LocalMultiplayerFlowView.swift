@@ -2,8 +2,8 @@
 import Geografy_Core_DesignSystem
 import SwiftUI
 
-/// A match from lobby to result. The system back button is hidden throughout: leaving goes through Close in the
-/// lobby or Give Up in a match, each confirmed while another player would be affected, so the other phone is told.
+/// A room from lobby to result. The system back button is hidden throughout: leaving goes through Close in the lobby
+/// or Give Up in a match, confirmed while anyone else would be affected, so the other phones are told.
 struct LocalMultiplayerFlowView: View {
     // MARK: - Properties
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,17 +15,12 @@ struct LocalMultiplayerFlowView: View {
     // MARK: - Body
     var body: some View {
         content
-            .disabled(coordinator.isReconnecting)
-            .accessibilityHidden(coordinator.isReconnecting)
-            .overlay {
-                if coordinator.isReconnecting {
-                    MatchReconnectingView(opponentName: opponentName)
-                        .transition(.opacity)
-                }
-            }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: coordinator.isReconnecting)
-            .haptic(trigger: coordinator.isReconnecting) { _, isReconnecting in
-                isReconnecting ? .warning : .success
+            .disabled(isCovered)
+            .accessibilityHidden(isCovered)
+            .overlay { cover }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: isCovered)
+            .haptic(trigger: isCovered) { _, isCovered in
+                isCovered ? .warning : .success
             }
             .navigationBarBackButtonHidden()
             .toolbar { exitToolbar }
@@ -45,7 +40,7 @@ private extension LocalMultiplayerFlowView {
         switch coordinator.state {
         case .idle:
             EmptyView()
-        case .advertising, .browsing, .lobby:
+        case .lobby:
             LocalMultiplayerLobbyScreen(coordinator: coordinator)
         case .countdown:
             LocalMultiplayerCountdownView(coordinator: coordinator)
@@ -90,16 +85,27 @@ private extension LocalMultiplayerFlowView {
         }
     }
 
+    /// Over everything while this phone's link is down; over a match while someone else's is.
+    @ViewBuilder
+    var cover: some View {
+        if coordinator.isReconnecting, let room = coordinator.room {
+            RoomReconnectingView(roomTitle: room.title) { coordinator.leave() }
+                .transition(.opacity)
+        } else if let room = coordinator.room, room.isPaused {
+            MatchWaitingForPlayersView(
+                names: room.reconnectingPlayers.map(\.name),
+                onContinue: coordinator.isHost ? { coordinator.continueWithoutMissingPlayers() } : nil
+            )
+            .transition(.opacity)
+        }
+    }
+
     @ToolbarContentBuilder
     var exitToolbar: some ToolbarContent {
         switch coordinator.state {
-        case .advertising, .browsing:
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Close", systemImage: "xmark") { coordinator.leave() }
-            }
         case .lobby:
             ToolbarItem(placement: .topBarLeading) {
-                Button("Close", systemImage: "xmark") { isConfirmingExit = true }
+                Button("Close", systemImage: "xmark", action: close)
             }
         case .countdown, .playing:
             ToolbarItem(placement: .topBarLeading) {
@@ -113,26 +119,53 @@ private extension LocalMultiplayerFlowView {
 
 // MARK: - Helpers
 private extension LocalMultiplayerFlowView {
-    var isInMatch: Bool {
-        coordinator.isInMatch
+    var isCovered: Bool {
+        coordinator.isReconnecting || coordinator.room?.isPaused == true
     }
 
-    var opponentName: String {
-        coordinator.opponent?.displayName ?? String(localized: "the other player", bundle: .module)
+    var isInMatch: Bool {
+        coordinator.room?.isInMatch == true
+    }
+
+    var hostName: String {
+        coordinator.room?.host?.name ?? String(localized: "The host", bundle: .module)
+    }
+
+    /// A room with nobody else in it closes without asking.
+    func close() {
+        if (coordinator.room?.players.count ?? 0) > 1 {
+            isConfirmingExit = true
+        } else {
+            coordinator.leave()
+        }
     }
 
     var exitTitle: LocalizedStringKey {
-        isInMatch ? "Give Up?" : "Leave the Lobby?"
+        if isInMatch { return "Give Up?" }
+        return coordinator.isHost ? "Close the Room?" : "Leave the Room?"
     }
 
-    var exitMessage: LocalizedStringKey {
-        isInMatch
-            ? "The match ends for both of you, and \(opponentName) sees that you gave up."
-            : "\(opponentName) sees that you left."
+    var exitMessage: String {
+        let others = coordinator.rivals
+        if isInMatch, coordinator.isHost {
+            return String(localized: "The match ends for everyone, and they see that you gave up.", bundle: .module)
+        }
+        if isInMatch, others.count > 1 {
+            return String(localized: "You leave the match, and the others play on without you.", bundle: .module)
+        }
+        if isInMatch {
+            let name = others.first?.name ?? hostName
+            return String(localized: "The match ends, and \(name) sees that you gave up.", bundle: .module)
+        }
+        if coordinator.isHost {
+            return String(localized: "Everyone in it goes back to the list of rooms.", bundle: .module)
+        }
+        return String(localized: "\(hostName) sees that you left.", bundle: .module)
     }
 
     var exitButtonTitle: LocalizedStringKey {
-        isInMatch ? "Give Up" : "Leave"
+        if isInMatch { return "Give Up" }
+        return coordinator.isHost ? "Close Room" : "Leave"
     }
 
     var stayButtonTitle: LocalizedStringKey {

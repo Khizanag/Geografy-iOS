@@ -24,7 +24,7 @@ struct MapPuzzleScreen: View {
     let continent: Country.Continent?
     /// The rounds chosen in setup; a region with fewer countries asks about each of them once.
     let questionCount: QuestionCount
-    /// Set when playing against another phone; the match then brings the rounds and its own Give Up.
+    /// Set when playing against other phones; the match then brings the rounds and its own Give Up.
     let match: (any LocalMatch)?
     /// The host's rounds, in the host's order, when playing a match.
     private let matchRounds: [MapPuzzleRound]
@@ -84,7 +84,7 @@ private extension MapPuzzleScreen {
     @ViewBuilder
     var mainContent: some View {
         if showSummary, let match {
-            MatchWaitingCard(opponentName: match.opponentName)
+            MatchWaitingCard(match: match)
                 .padding(DesignSystem.Spacing.md)
                 .frame(maxHeight: .infinity)
                 .readableContentWidth()
@@ -131,7 +131,7 @@ private extension MapPuzzleScreen {
                     .id(question.id)
                     .transition(.nextQuestion(reduceMotion: reduceMotion))
                 if let match {
-                    opponentChip(match)
+                    rivalChips(match)
                         .padding(.top, DesignSystem.Spacing.sm)
                 }
                 Spacer(minLength: DesignSystem.Spacing.lg)
@@ -205,16 +205,12 @@ private extension MapPuzzleScreen {
         .accessibilityHidden(true)
     }
 
-    /// The other player's score and whether they've answered this question yet.
-    func opponentChip(_ match: any LocalMatch) -> some View {
-        let hasAnswered = match.hasOpponentScored(round: currentIndex)
-        return MatchOpponentChip(
-            name: match.opponentName,
-            score: "\(match.opponentScore)/\(questions.count)",
-            status: hasAnswered
-                ? String(localized: "Answered", bundle: .module)
-                : String(localized: "Thinking", bundle: .module),
-            systemImage: hasAnswered ? "checkmark.circle.fill" : "ellipsis.circle"
+    /// Everyone else's score and whether they've answered this question yet.
+    func rivalChips(_ match: any LocalMatch) -> some View {
+        MatchRivalChips(
+            rivals: match.rivals,
+            score: { "\($0.score)/\(questions.count)" },
+            status: { .answering(hasAnswered: $0.hasScored(round: currentIndex)) }
         )
     }
 }

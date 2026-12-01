@@ -17,7 +17,7 @@ public struct SpeedRunSessionScreen: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     public let region: QuizRegion
-    /// Set when racing another phone; the match's own result screen and Give Up then replace the solo ones.
+    /// Set when racing other phones; the match's own result screen and Give Up then replace the solo ones.
     let match: (any LocalMatch)?
     /// The host's map choice in a match, so both phones race with the same help.
     let matchShowsMap: Bool?
@@ -111,7 +111,7 @@ private extension SpeedRunSessionScreen {
                 timerSection
 
                 if let match {
-                    matchChip(match)
+                    rivalChips(match)
                 }
 
                 progressSection
@@ -147,13 +147,14 @@ private extension SpeedRunSessionScreen {
             .frame(maxWidth: .infinity)
     }
 
-    /// No waiting state: the first player to name every country ends the race for both.
-    func matchChip(_ match: any LocalMatch) -> some View {
-        MatchOpponentChip(
-            name: match.opponentName,
-            score: "\(match.opponentScore)/\(targetCountries.count)",
-            status: String(localized: "Racing", bundle: .module),
-            systemImage: "hare.fill"
+    /// No waiting state: the first player to name every country ends the race for everyone.
+    func rivalChips(_ match: any LocalMatch) -> some View {
+        MatchRivalChips(
+            rivals: match.rivals,
+            score: { "\($0.score)/\(targetCountries.count)" },
+            status: { _ in
+                MatchRivalStatus(text: String(localized: "Racing", bundle: .module), systemImage: "hare.fill")
+            }
         )
     }
 

@@ -6,13 +6,13 @@ import SwiftUI
 public struct LocalMultiplayerEntryScreen: View {
     // MARK: - Properties
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AuthService.self) private var authService
     @Environment(CountryDataService.self) private var countryDataService
     @Environment(DatabaseManager.self) private var database
     @Environment(GeoJSONCache.self) private var geoJSONCache
 
-    // Created on each Host or Join tap: building one opens a peer identity under the name typed here, so the
-    // screen's init (re-run on every parent render) must not.
+    // Created once the screen appears, not in its init, which re-runs on every parent render.
     @State private var coordinator: LocalMultiplayerCoordinator?
     @State private var appeared = false
     @State private var playerName = ""
@@ -39,6 +39,10 @@ public struct LocalMultiplayerEntryScreen: View {
                 if !appeared { asksForName = savedName.isEmpty }
                 appeared = true
                 if playerName.isEmpty { playerName = savedName }
+                lookForRooms()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { coordinator?.sceneBecameActive() }
             }
     }
 }
@@ -62,13 +66,13 @@ private extension LocalMultiplayerEntryScreen {
                 if asksForName {
                     nameField
                 }
+                if let coordinator {
+                    NearbyRoomsSection(coordinator: coordinator, canJoin: !trimmedName.isEmpty, onJoin: join)
+                }
             }
             .padding(.horizontal, DesignSystem.Spacing.md)
             .padding(.vertical, DesignSystem.Spacing.lg)
             .readableContentWidth()
-            .containerRelativeFrame(.vertical, alignment: .center) { length, _ in
-                max(length - DesignSystem.Spacing.xl, 0)
-            }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
@@ -76,7 +80,7 @@ private extension LocalMultiplayerEntryScreen {
         .navigationTitle("Multiplayer")
         .navigationBarTitleDisplayMode(.inline)
         .gameGuide(.multiplayer)
-        .bottomActionBar { roleButtons }
+        .bottomActionBar { openRoomButton }
     }
 
     var heroSection: some View {
@@ -132,22 +136,16 @@ private extension LocalMultiplayerEntryScreen {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .accessibilityLabel("Your name")
-            Text("The other player sees this name. You can change it later in Profile.")
+            Text("Everyone in the room sees this name. You can change it later in Profile.")
                 .font(DesignSystem.Font.caption)
                 .foregroundStyle(DesignSystem.Color.textSecondary)
         }
     }
 
-    var roleButtons: some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            GlassButton("Host Game", systemImage: "antenna.radiowaves.left.and.right", fullWidth: true) {
-                start(hosting: true)
-            }
-            GlassButton("Join Game", systemImage: "magnifyingglass", role: .secondary, fullWidth: true) {
-                start(hosting: false)
-            }
-        }
-        .disabled(trimmedName.isEmpty)
+    var openRoomButton: some View {
+        GlassButton("Open a Room", systemImage: "plus", fullWidth: true, action: openRoom)
+            .disabled(trimmedName.isEmpty || coordinator?.joiningRoom != nil)
+            .accessibilityHint("Opens a room on this phone that friends nearby can join")
     }
 }
 
@@ -163,12 +161,12 @@ private extension LocalMultiplayerEntryScreen {
     var subtitle: String {
         guard let preset else {
             return String(
-                localized: "One of you hosts and picks the game. The other joins from their phone.",
+                localized: "Open a room and pick the game, or join a room nearby. Up to 8 players.",
                 bundle: .module
             )
         }
         return String(
-            localized: "Host to play \(preset.game.name) as you set it up, or join a game on a friend's phone.",
+            localized: "Open a room to play \(preset.game.name) as you set it up, or join a room nearby.",
             bundle: .module
         )
     }
@@ -177,8 +175,8 @@ private extension LocalMultiplayerEntryScreen {
         playerName.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The profile's name, unless it's still the default every new profile gets, which would give both players
-    /// the same name.
+    /// The profile's name, unless it's still the default every new profile gets, which would give everyone in a
+    /// room the same name.
     var savedName: String {
         guard let name = authService.currentProfile?.displayName, name != AuthService.defaultDisplayName else {
             return ""
@@ -186,25 +184,37 @@ private extension LocalMultiplayerEntryScreen {
         return name
     }
 
-    func start(hosting: Bool) {
+    func lookForRooms() {
+        if coordinator == nil {
+            coordinator = LocalMultiplayerCoordinator(
+                playerName: trimmedName,
+                countryDataService: countryDataService,
+                geoJSONCache: geoJSONCache
+            )
+        }
+        coordinator?.browseRooms()
+    }
+
+    func openRoom() {
+        guard let coordinator = prepareToPlay() else { return }
+        if let preset { coordinator.apply(preset) }
+        coordinator.openRoom()
+    }
+
+    func join(_ listing: RoomListing) {
+        prepareToPlay()?.join(listing)
+    }
+
+    /// Saves the name typed here to the profile, and hands it to the coordinator for the others to see.
+    func prepareToPlay() -> LocalMultiplayerCoordinator? {
         let name = trimmedName
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, let coordinator else { return nil }
         if let profile = authService.currentProfile, profile.displayName != name {
             profile.displayName = name
             database.mainContext.saveOrLog()
         }
-        let created = LocalMultiplayerCoordinator(
-            playerName: name,
-            countryDataService: countryDataService,
-            geoJSONCache: geoJSONCache
-        )
-        coordinator = created
-        if hosting {
-            if let preset { created.apply(preset) }
-            created.startHosting()
-        } else {
-            created.startBrowsing()
-        }
+        coordinator.playerName = name
+        return coordinator
     }
 }
 #endif

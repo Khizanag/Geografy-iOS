@@ -1,7 +1,8 @@
+import Geografy_Core_Common
 #if !os(tvOS)
 import SwiftUI
 
-/// What a multiplayer match plays. Every game the app has is here, so two phones can play any of them.
+/// What a multiplayer match plays. Every game the app has is here, so a room can play any of them.
 public enum LocalGame: String, CaseIterable, Codable, Identifiable, Sendable {
     case quiz
     case mapPuzzle
@@ -42,8 +43,17 @@ public enum LocalGame: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// A quiz goes by its type, such as Flag Quiz; every other game by its name.
+    func title(quizType: QuizType) -> String {
+        self == .quiz ? quizType.displayName : name
+    }
+
+    func systemImage(quizType: QuizType) -> String {
+        self == .quiz ? quizType.icon : systemImage
+    }
+
     /// A race ends the moment one player finishes, such as naming every country or finding every word; the other
-    /// games end once both players have played every round.
+    /// games end once everyone has played every round.
     var isRace: Bool {
         switch self {
         case .speedRun, .wordSearch: true

@@ -5,18 +5,16 @@ import Geografy_Core_Service
 import SwiftUI
 
 /// A multiplayer question, drawn by the same question view as a solo quiz: the prompt above, the answers at the
-/// bottom within thumb reach. The bar on top keeps both scores and shows whether the other player has answered.
+/// bottom within thumb reach. The chips on top keep everyone's score and show who has answered.
 public struct LocalMultiplayerMatchScreen: View {
     // MARK: - Properties
     @Environment(SoundService.self) private var soundService
     @Environment(FlashcardService.self) private var flashcardService
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Bindable var coordinator: LocalMultiplayerCoordinator
 
     @State private var selectedOptionID: UUID?
     @State private var checkedAnswer: CheckedAnswer?
-    @State private var answerStartTime = Date()
     @State private var showFlagPreview = false
 
     // MARK: - Body
@@ -29,9 +27,8 @@ public struct LocalMultiplayerMatchScreen: View {
         .screenBackground()
         .navigationTitle(coordinator.activeQuizType.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: coordinator.currentIndex) {
+        .onChange(of: coordinator.questionIndex) {
             selectedOptionID = nil
-            answerStartTime = Date()
         }
         .zoomableViewer(isPresented: $showFlagPreview, title: nil) {
             if let flagCode = currentQuestion?.promptFlag {
@@ -44,67 +41,36 @@ public struct LocalMultiplayerMatchScreen: View {
 
 // MARK: - Score Bar
 private extension LocalMultiplayerMatchScreen {
+    /// The question count, then a chip for this player and one for everyone else, as every game shows players.
     var scoreBar: some View {
-        HStack(alignment: .top) {
-            scorePill(
-                label: coordinator.playerName,
-                score: coordinator.playerScore,
-                color: PairSide.left.color,
-                hasAnswered: coordinator.playerAnsweredCurrent
-            )
-            Spacer()
-            QuestionCounterPill(current: coordinator.currentIndex + 1, total: coordinator.questions.count)
-            Spacer()
-            scorePill(
-                label: opponentName,
-                score: coordinator.opponentScore,
-                color: PairSide.right.color,
-                hasAnswered: coordinator.opponentHasAnswered
-            )
+        VStack(spacing: DesignSystem.Spacing.xs) {
+            QuestionCounterPill(current: coordinator.questionIndex + 1, total: coordinator.questions.count)
+            MatchChipsRow {
+                chip(
+                    name: String(localized: "You", bundle: .module),
+                    score: coordinator.playerScore,
+                    hasAnswered: hasAnswered
+                )
+                ForEach(coordinator.rivals) { rival in
+                    chip(
+                        name: rival.name,
+                        score: rival.score,
+                        hasAnswered: rival.hasScored(round: coordinator.questionIndex)
+                    )
+                }
+            }
         }
-        .padding(.horizontal, DesignSystem.Spacing.md)
         .padding(.top, DesignSystem.Spacing.xs)
     }
 
-    func scorePill(label: String, score: Int, color: Color, hasAnswered: Bool) -> some View {
-        VStack(spacing: DesignSystem.Spacing.xxxs) {
-            Text("\(score)")
-                .font(DesignSystem.Font.title2)
-                .fontWeight(.black)
-                .foregroundStyle(color)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(DesignSystem.Font.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(DesignSystem.Color.textPrimary)
-                .lineLimit(1)
-            answerState(hasAnswered: hasAnswered)
-        }
-        .frame(minWidth: 80, maxWidth: 120)
-        .padding(.vertical, DesignSystem.Spacing.xs)
-        .padding(.horizontal, DesignSystem.Spacing.sm)
-        .glassEffect(.regular, in: .rect(cornerRadius: DesignSystem.CornerRadius.large))
-        .animation(reduceMotion ? nil : .snappy, value: hasAnswered)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(Text("\(score) points, \(hasAnswered ? "answered" : "thinking")"))
-    }
-
-    func answerState(hasAnswered: Bool) -> some View {
-        Label(
-            hasAnswered ? "Answered" : "Thinking",
-            systemImage: hasAnswered ? "checkmark.circle.fill" : "ellipsis"
-        )
-        .labelStyle(.titleAndIcon)
-        .font(DesignSystem.Font.caption2)
-        .foregroundStyle(hasAnswered ? DesignSystem.Color.success : DesignSystem.Color.textSecondary)
-        .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !hasAnswered && !reduceMotion)
-        .contentTransition(.symbolEffect(.replace))
+    func chip(name: String, score: Int, hasAnswered: Bool) -> some View {
+        let status = MatchRivalStatus.answering(hasAnswered: hasAnswered)
+        return MatchOpponentChip(name: name, score: "\(score)", status: status.text, systemImage: status.systemImage)
     }
 
     var progressBar: some View {
         SessionProgressBar(
-            progress: Double(coordinator.currentIndex + (coordinator.playerAnsweredCurrent ? 1 : 0))
+            progress: Double(coordinator.questionIndex + (hasAnswered ? 1 : 0))
                 / Double(max(coordinator.questions.count, 1))
         )
         .padding(.horizontal, DesignSystem.Spacing.md)
@@ -136,13 +102,14 @@ private extension LocalMultiplayerMatchScreen {
 // MARK: - Helpers
 private extension LocalMultiplayerMatchScreen {
     var currentQuestion: QuizQuestion? {
-        coordinator.questions.indices.contains(coordinator.currentIndex)
-            ? coordinator.questions[coordinator.currentIndex]
+        coordinator.questions.indices.contains(coordinator.questionIndex)
+            ? coordinator.questions[coordinator.questionIndex]
             : nil
     }
 
-    var opponentName: String {
-        coordinator.opponent?.displayName ?? String(localized: "Opponent", bundle: .module)
+    /// Answered, or out of time.
+    var hasAnswered: Bool {
+        coordinator.ownRounds[coordinator.questionIndex] != nil
     }
 }
 
@@ -157,7 +124,7 @@ private extension LocalMultiplayerMatchScreen {
             announcement: isCorrect ? nil : AnswerFeedback.incorrectAnnouncement(answer: answerText(for: question))
         )
         countInReviews(question: question, isCorrect: isCorrect)
-        coordinator.submitAnswer(optionID: optionID, timeSpent: Date().timeIntervalSince(answerStartTime))
+        coordinator.submitAnswer(optionID: optionID)
     }
 
     func countInReviews(question: QuizQuestion, isCorrect: Bool) {

@@ -15,7 +15,7 @@ public struct WordSearchGameScreen: View {
     #endif
 
     public let theme: WordSearchTheme
-    /// Set when racing another phone; the first player to find every word wins.
+    /// Set when racing other phones; the first player to find every word wins.
     let match: (any LocalMatch)?
     /// The host's puzzle, played on both phones so they search the same grid.
     private let matchPuzzle: WordSearchPuzzle?
@@ -131,7 +131,7 @@ private extension WordSearchGameScreen {
                 progressSection(puzzle)
 
                 if let match {
-                    opponentChip(match, wordCount: puzzle.words.count)
+                    rivalChips(match, wordCount: puzzle.words.count)
                 }
 
                 if gameFinished {
@@ -191,13 +191,14 @@ private extension WordSearchGameScreen {
         }
     }
 
-    /// The other player's words found so far; they're always searching, since a race ends when either finds all.
-    func opponentChip(_ match: any LocalMatch, wordCount: Int) -> some View {
-        MatchOpponentChip(
-            name: match.opponentName,
-            score: "\(match.opponentScore)/\(wordCount)",
-            status: String(localized: "Searching", bundle: .module),
-            systemImage: "magnifyingglass"
+    /// Everyone else's words found so far; they're always searching, since a race ends when anyone finds all.
+    func rivalChips(_ match: any LocalMatch, wordCount: Int) -> some View {
+        MatchRivalChips(
+            rivals: match.rivals,
+            score: { "\($0.score)/\(wordCount)" },
+            status: { _ in
+                MatchRivalStatus(text: String(localized: "Searching", bundle: .module), systemImage: "magnifyingglass")
+            }
         )
     }
 
