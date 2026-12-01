@@ -5,7 +5,7 @@ import Foundation
 /// it in: someone new, or a player back after a drop.
 struct RoomHello: Codable {
     /// Rooms and knocks from another version of the app never match, so phones that can't play together never try.
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     let version: Int
     let roomID: UUID

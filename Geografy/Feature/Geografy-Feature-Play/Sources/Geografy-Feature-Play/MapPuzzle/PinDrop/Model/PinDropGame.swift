@@ -5,8 +5,7 @@ import Observation
 
 /// How a Pin Drop game is set up.
 public struct PinDropConfiguration: Hashable, Codable, Sendable {
-    public var region: PinDropRegion
-    public var difficulty: PinDropDifficulty
+    public var region: QuizRegion
     public var roundCount: Int
     /// Whether countries are outlined and tinted apart; without, only coastlines show.
     /// With borders the player picks a whole country; without, they drop a pin.
@@ -15,33 +14,13 @@ public struct PinDropConfiguration: Hashable, Codable, Sendable {
     public static let roundCounts = [5, 10, 15]
 
     public init(
-        region: PinDropRegion = .europe,
-        difficulty: PinDropDifficulty = .standard,
+        region: QuizRegion = .europe,
         roundCount: Int = 10,
         showsBorders: Bool = true
     ) {
         self.region = region
-        self.difficulty = difficulty
         self.roundCount = roundCount
         self.showsBorders = showsBorders
-    }
-}
-
-/// Which countries can be asked.
-public enum PinDropDifficulty: String, CaseIterable, Codable, Identifiable, Sendable {
-    /// Countries big enough to see without zooming.
-    case standard
-    /// Every country, microstates and islands included.
-    case expert
-
-    public var id: String { rawValue }
-
-    /// Smallest area asked, in km².
-    var minimumArea: Double {
-        switch self {
-        case .standard: 20_000
-        case .expert: 0
-        }
     }
 }
 
@@ -179,7 +158,8 @@ extension PinDropGame {
 
 // MARK: - Building Rounds
 extension PinDropGame {
-    /// The countries of the region with an outline on the map, as large as the difficulty asks, shuffled.
+    /// The region's countries, as every game has them, shuffled. Only one whose land the region's map can't show is
+    /// left out: Samoa and Tonga lie across the date line from the rest of Oceania.
     static func makeRounds(
         for configuration: PinDropConfiguration,
         countries: [Country],
@@ -188,12 +168,8 @@ extension PinDropGame {
     ) -> [Round] {
         let shapesByCode = Dictionary(shapes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let regionRect = configuration.region.mapRect
-        let candidates = countries.compactMap { country -> Round? in
-            guard configuration.region.continent.map({ country.continent == $0 }) ?? true,
-                  country.area >= configuration.difficulty.minimumArea,
-                  let shape = shapesByCode[country.code],
-                  regionRect.contains(CGPoint(x: shape.centroid.x, y: shape.centroid.y))
-            else { return nil }
+        let candidates = configuration.region.filter(countries).compactMap { country -> Round? in
+            guard let shape = shapesByCode[country.code], shape.boundingBox.intersects(regionRect) else { return nil }
             return Round(country: country, shape: shape)
         }
         return Array(candidates.shuffled(using: &generator).prefix(configuration.roundCount))

@@ -39,24 +39,33 @@ extension QuizRegion: RegionSelectable {
     }
 }
 
+// MARK: - Continent
+public extension QuizRegion {
+    /// The region covering `continent`; the whole world for nil.
+    init(continent: Country.Continent?) {
+        self = Self.allCases.first { $0.continent == continent } ?? .world
+    }
+
+    /// The continent a region covers, or nil for the whole world.
+    var continent: Country.Continent? {
+        switch self {
+        case .world: nil
+        case .africa: .africa
+        case .asia: .asia
+        case .europe: .europe
+        case .northAmerica: .northAmerica
+        case .southAmerica: .southAmerica
+        case .oceania: .oceania
+        }
+    }
+}
+
 // MARK: - Filtering
 public extension QuizRegion {
+    /// The region's countries. Every game asks these and every region tile counts them, so a region holds the same
+    /// countries wherever it's chosen.
     func filter(_ countries: [Country]) -> [Country] {
-        switch self {
-        case .world:
-            countries
-        case .africa:
-            countries.filter { $0.continent == .africa }
-        case .asia:
-            countries.filter { $0.continent == .asia }
-        case .europe:
-            countries.filter { $0.continent == .europe }
-        case .northAmerica:
-            countries.filter { $0.continent == .northAmerica }
-        case .southAmerica:
-            countries.filter { $0.continent == .southAmerica }
-        case .oceania:
-            countries.filter { $0.continent == .oceania }
-        }
+        guard let continent else { return countries }
+        return countries.filter { $0.continent == continent }
     }
 }

@@ -5,7 +5,8 @@ import Geografy_Core_Service
 import SwiftUI
 
 /// Picks the region a game draws its countries from: the whole world on top, when the game offers it, then each
-/// continent's silhouette, two to a row. Every game's own region type works, through `continent`.
+/// continent's silhouette, two to a row. Every game's own region type works, through `continent`. Each tile counts
+/// the region's countries as `QuizRegion` does, so a region holds the same number in every game.
 public struct RegionPicker<Region: Hashable>: View {
     // MARK: - Properties
     @Environment(CountryDataService.self) private var countryDataService
@@ -16,7 +17,6 @@ public struct RegionPicker<Region: Hashable>: View {
     private let regions: [Region]
     private let color: Color
     private let continent: (Region) -> Country.Continent?
-    private let includes: (Country) -> Bool
 
     @State private var outlines: [Country.Continent: ContinentOutline] = [:]
 
@@ -25,19 +25,16 @@ public struct RegionPicker<Region: Hashable>: View {
     ///   - regions: In order; one whose `continent` is nil is the whole world, shown on top.
     ///   - color: The screen's game color, used for the selected region.
     ///   - continent: The continent a region covers, or nil for the whole world.
-    ///   - includes: Which countries the game can ask, for the counts on each tile.
     public init(
         selection: Binding<Region>,
         regions: [Region],
         color: Color,
-        continent: @escaping (Region) -> Country.Continent?,
-        includes: @escaping (Country) -> Bool = { _ in true }
+        continent: @escaping (Region) -> Country.Continent?
     ) {
         _selection = selection
         self.regions = regions
         self.color = color
         self.continent = continent
-        self.includes = includes
     }
 
     // MARK: - Body
@@ -92,10 +89,7 @@ private extension RegionPicker {
     }
 
     func countryCount(in region: Region) -> Int {
-        let continent = continent(region)
-        return countryDataService.countries.count { country in
-            (continent.map { country.continent == $0 } ?? true) && includes(country)
-        }
+        QuizRegion(continent: continent(region)).filter(countryDataService.countries).count
     }
 
     func select(_ region: Region) {
@@ -107,21 +101,5 @@ private extension RegionPicker {
         guard outlines.isEmpty else { return }
         let shapes = await geoJSONCache.loadShapes()
         outlines = await ContinentOutline.silhouettes(for: continentRegions.compactMap(continent), shapes: shapes)
-    }
-}
-
-// MARK: - Continent
-extension QuizRegion {
-    /// The continent a region covers, or nil for the whole world.
-    var continent: Country.Continent? {
-        switch self {
-        case .world: nil
-        case .africa: .africa
-        case .asia: .asia
-        case .europe: .europe
-        case .northAmerica: .northAmerica
-        case .southAmerica: .southAmerica
-        case .oceania: .oceania
-        }
     }
 }

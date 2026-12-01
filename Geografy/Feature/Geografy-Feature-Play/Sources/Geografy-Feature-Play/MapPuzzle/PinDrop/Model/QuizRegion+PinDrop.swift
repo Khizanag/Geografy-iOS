@@ -1,46 +1,20 @@
 import CoreGraphics
 import Geografy_Core_Common
 
-/// The part of the world a Pin Drop game is played on.
-public enum PinDropRegion: String, CaseIterable, Codable, Identifiable, Sendable {
-    case world
-    case africa
-    case asia
-    case europe
-    case northAmerica
-    case southAmerica
-    case oceania
-
-    public var id: String { rawValue }
-
-    /// The continent whose countries are asked; nil for the whole world.
-    public var continent: Country.Continent? {
-        switch self {
-        case .world: nil
-        case .europe: .europe
-        case .asia: .asia
-        case .africa: .africa
-        case .northAmerica: .northAmerica
-        case .southAmerica: .southAmerica
-        case .oceania: .oceania
-        }
-    }
-
-    public var displayName: String {
-        continent?.displayName ?? "World"
-    }
-
-    /// What the camera frames, leaving out far territories that would shrink the continent:
-    /// French Guiana for Europe, Hawaii for Oceania.
+/// Pin Drop's map for each region: what the camera frames, and how far a miss counts.
+extension QuizRegion {
+    /// What the camera frames, leaving out far territories that would shrink the continent, such as French Guiana for
+    /// Europe and Hawaii for Oceania, yet holding every island country: Cabo Verde and Mauritius in Africa, Palau and
+    /// the Marshall Islands in Oceania.
     var bounds: GeoBounds {
         switch self {
-        case .world: GeoBounds(minLongitude: -170, maxLongitude: 180, minLatitude: -56, maxLatitude: 76)
+        case .world: GeoBounds(minLongitude: -180, maxLongitude: 180, minLatitude: -56, maxLatitude: 76)
         case .europe: GeoBounds(minLongitude: -25, maxLongitude: 45, minLatitude: 34, maxLatitude: 71)
         case .asia: GeoBounds(minLongitude: 26, maxLongitude: 146, minLatitude: -11, maxLatitude: 56)
-        case .africa: GeoBounds(minLongitude: -20, maxLongitude: 55, minLatitude: -36, maxLatitude: 38)
+        case .africa: GeoBounds(minLongitude: -26, maxLongitude: 60, minLatitude: -36, maxLatitude: 38)
         case .northAmerica: GeoBounds(minLongitude: -140, maxLongitude: -52, minLatitude: 7, maxLatitude: 62)
         case .southAmerica: GeoBounds(minLongitude: -82, maxLongitude: -34, minLatitude: -56, maxLatitude: 13)
-        case .oceania: GeoBounds(minLongitude: 112, maxLongitude: 180, minLatitude: -48, maxLatitude: 2)
+        case .oceania: GeoBounds(minLongitude: 112, maxLongitude: 180, minLatitude: -48, maxLatitude: 12)
         }
     }
 

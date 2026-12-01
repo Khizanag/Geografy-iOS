@@ -1,18 +1,15 @@
 import Geografy_Core_Common
 import Geografy_Core_DesignSystem
 import Geografy_Core_Navigation
-import Geografy_Core_Service
 import SwiftUI
 
-/// Sets up a Pin Drop game: the region, how many rounds, and how small the countries get.
+/// Sets up a Pin Drop game: the region, how many rounds, and whether borders show.
 public struct PinDropSetupScreen: View {
     // MARK: - Properties
     @Environment(Navigator.self) private var coordinator
-    @Environment(CountryDataService.self) private var countryDataService
     @Environment(\.locale) private var locale
 
-    @AppStorage("pinDrop_region") private var region: PinDropRegion = .europe
-    @AppStorage("pinDrop_difficulty") private var difficulty: PinDropDifficulty = .standard
+    @AppStorage("pinDrop_region") private var region: QuizRegion = .europe
     @AppStorage("pinDrop_roundCount") private var roundCount = 10
     @AppStorage("pinDrop_showsBorders") private var showsBorders = true
 
@@ -38,7 +35,7 @@ public struct PinDropSetupScreen: View {
 // MARK: - Subviews
 private extension PinDropSetupScreen {
     var configuration: PinDropConfiguration {
-        PinDropConfiguration(region: region, difficulty: difficulty, roundCount: roundCount, showsBorders: showsBorders)
+        PinDropConfiguration(region: region, roundCount: roundCount, showsBorders: showsBorders)
     }
 
     var configurationBinding: Binding<PinDropConfiguration> {
@@ -46,7 +43,6 @@ private extension PinDropSetupScreen {
             configuration
         } set: { new in
             region = new.region
-            difficulty = new.difficulty
             roundCount = new.roundCount
             showsBorders = new.showsBorders
         }
@@ -98,17 +94,6 @@ private extension PinDropSetupScreen {
     var startButton: some View {
         GlassButton("Start", systemImage: "mappin.and.ellipse", fullWidth: true) {
             coordinator.cover(PlayLocalRoute.pinDropGame(configuration))
-        }
-        .disabled(countryCount(for: region) == 0)
-    }
-}
-
-// MARK: - Helpers
-private extension PinDropSetupScreen {
-    func countryCount(for option: PinDropRegion) -> Int {
-        countryDataService.countries.count { country in
-            (option.continent.map { country.continent == $0 } ?? true)
-                && country.area >= difficulty.minimumArea
         }
     }
 }

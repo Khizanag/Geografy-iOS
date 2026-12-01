@@ -169,7 +169,6 @@ private extension MapPuzzleSetupScreen {
     }
 
     func countryCount(for continent: Country.Continent?) -> Int {
-        guard let continent else { return countryDataService.countries.count { $0.continent != .antarctica } }
-        return countryDataService.countries.count { $0.continent == continent }
+        QuizRegion(continent: continent).filter(countryDataService.countries).count
     }
 }

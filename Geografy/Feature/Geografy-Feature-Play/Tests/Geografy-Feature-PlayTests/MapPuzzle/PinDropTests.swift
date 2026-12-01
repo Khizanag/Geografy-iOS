@@ -55,7 +55,7 @@ struct PinDropGeometryTests {
 // MARK: - Scoring
 @Suite("PinDrop scoring")
 struct PinDropScoringTests {
-    private let europeSpan = PinDropRegion.europe.spanKilometers
+    private let europeSpan = QuizRegion.europe.spanKilometers
     private let spainArea = 505_990.0
 
     @Test("A pin inside the country earns full accuracy and a bullseye")
@@ -97,7 +97,7 @@ struct PinDropScoringTests {
             distanceKilometers: 500, regionSpanKilometers: europeSpan, countryArea: spainArea
         )
         let onWorld = PinDropScoring.accuracyPoints(
-            distanceKilometers: 500, regionSpanKilometers: PinDropRegion.world.spanKilometers, countryArea: spainArea
+            distanceKilometers: 500, regionSpanKilometers: QuizRegion.world.spanKilometers, countryArea: spainArea
         )
         #expect(onWorld > inEurope)
     }
@@ -245,33 +245,38 @@ struct PinDropGameTests {
         #expect(game.phase == .aiming)
     }
 
-    @Test("Rounds keep to the region and the difficulty's size")
+    @Test("Rounds ask every country of the region, microstates too, that the region's map can show")
     func roundSelection() {
-        let spain = Country.sample(code: "ES", area: 505_990, continent: .europe)
-        let monaco = Country.sample(code: "MC", area: 2, continent: .europe)
-        let japan = Country.sample(code: "JP", area: 377_975, continent: .asia)
-        let madrid = MapProjection.project(longitude: -3.7, latitude: 40.4)
-        let monacoPoint = MapProjection.project(longitude: 7.4, latitude: 43.7)
-        let tokyo = MapProjection.project(longitude: 139.7, latitude: 35.7)
-        let shapes = [("ES", madrid), ("MC", monacoPoint), ("JP", tokyo)].map { code, point in
-            CountryShape(
+        let countries = [
+            Country.sample(code: "ES", area: 505_990, continent: .europe),
+            Country.sample(code: "MC", area: 2, continent: .europe),
+            Country.sample(code: "JP", area: 377_975, continent: .asia),
+            Country.sample(code: "FJ", area: 18_274, continent: .oceania),
+            Country.sample(code: "WS", area: 2_842, continent: .oceania),
+        ]
+        let places = [("ES", -3.7, 40.4), ("MC", 7.4, 43.7), ("JP", 139.7, 35.7), ("FJ", 178, -17.8), ("WS", -172.5, -13.6)]
+        let shapes = places.map { code, longitude, latitude in
+            let point = MapProjection.project(longitude: longitude, latitude: latitude)
+            return CountryShape(
                 id: code, name: code, continent: "", polygons: [],
-                centroid: point, boundingBox: CGRect(origin: point, size: .zero), color: .blue
+                centroid: point, boundingBox: CGRect(origin: point, size: CGSize(width: 1, height: 1)), color: .blue
             )
         }
+
+        #expect(Set(rounds(in: .europe, countries: countries, shapes: shapes)) == ["ES", "MC"])
+        #expect(rounds(in: .oceania, countries: countries, shapes: shapes) == ["FJ"])
+        #expect(rounds(in: .world, countries: countries, shapes: shapes).count == countries.count)
+    }
+
+    private func rounds(in region: QuizRegion, countries: [Country], shapes: [CountryShape]) -> [String] {
         var generator = SystemRandomNumberGenerator()
-
-        let standard = PinDropGame.makeRounds(
-            for: PinDropConfiguration(region: .europe, difficulty: .standard, roundCount: 10),
-            countries: [spain, monaco, japan], shapes: shapes, using: &generator
+        return PinDropGame.makeRounds(
+            for: PinDropConfiguration(region: region),
+            countries: countries,
+            shapes: shapes,
+            using: &generator
         )
-        let expert = PinDropGame.makeRounds(
-            for: PinDropConfiguration(region: .europe, difficulty: .expert, roundCount: 10),
-            countries: [spain, monaco, japan], shapes: shapes, using: &generator
-        )
-
-        #expect(standard.map(\.id) == ["ES"])
-        #expect(Set(expert.map(\.id)) == ["ES", "MC"])
+        .map(\.id)
     }
 }
 

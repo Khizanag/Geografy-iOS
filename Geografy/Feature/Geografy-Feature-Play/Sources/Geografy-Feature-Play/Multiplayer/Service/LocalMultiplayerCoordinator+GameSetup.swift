@@ -24,10 +24,11 @@ extension LocalMultiplayerCoordinator {
         guard let outline = await ContinentOutline.puzzleOutline(for: mapPuzzleContinent, shapes: shapes) else {
             return nil
         }
-        let mappedCodes = Set(outline.countryPaths.keys)
-        let countries = countryDataService.countries.filter { country in
-            mappedCodes.contains(country.code) && (mapPuzzleContinent.map { country.continent == $0 } ?? true)
-        }
+        let countries = MapPuzzleRules.countries(
+            in: mapPuzzleContinent,
+            from: countryDataService.countries,
+            drawn: Set(outline.countryPaths.keys)
+        )
         let rounds = MapPuzzleRules.makeRounds(from: countries, requested: mapPuzzleQuestionCount)
         return rounds.isEmpty ? nil : .mapPuzzle(rounds: rounds)
     }

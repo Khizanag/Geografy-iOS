@@ -62,6 +62,10 @@ Every card and callout has the one card corner, `DesignSystem.CornerRadius.card`
 
 At the owner's word, Give Up ends a game on its results, never back at the start of the app: the same results screen a finished game shows, with Play Again and Done. What the player hadn't reached counts as missed, and a game given up earns only for what was got right, never the reward for finishing, so giving up never scores better than playing on. A game given up before any answer has nothing to show, so it just closes. From the quiz, whose Give Up dropped the player back to the setup screen.
 
+### Article 110: a region holds the same countries in every game
+
+At the owner's word, every game draws a region's countries from the one shared rule, `QuizRegion.filter`, and every region tile counts that same set, so Africa is 54 countries in Quiz, Speed Run, Map Puzzle, and Pin Drop alike. A game never narrows the set with a size or difficulty filter of its own. It leaves out only a country it can't physically ask, and says why where it does: Pin Drop's Oceania map can't reach Samoa and Tonga across the date line. A game is also named, drawn, and described in the same words wherever it's listed, the Play tab and a room's game picker alike. From Pin Drop, whose Large setting made Africa 47 countries beside Speed Run's 54.
+
 ## Exceptions
 
 ### Articles 2 and 4: the zoom viewer covers the screen with a blur

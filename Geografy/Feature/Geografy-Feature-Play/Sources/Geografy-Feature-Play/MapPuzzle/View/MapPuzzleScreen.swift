@@ -279,9 +279,11 @@ private extension MapPuzzleScreen {
             rounds = matchRounds
         } else {
             guard let mappedCodes = outline.map({ Set($0.countryPaths.keys) }) else { return }
-            let continentCountries = countryDataService.countries.filter { country in
-                mappedCodes.contains(country.code) && (continent.map { country.continent == $0 } ?? true)
-            }
+            let continentCountries = MapPuzzleRules.countries(
+                in: continent,
+                from: countryDataService.countries,
+                drawn: mappedCodes
+            )
             rounds = MapPuzzleRules.makeRounds(from: continentCountries, requested: questionCount)
         }
         questions = rounds.compactMap { question(for: $0) }

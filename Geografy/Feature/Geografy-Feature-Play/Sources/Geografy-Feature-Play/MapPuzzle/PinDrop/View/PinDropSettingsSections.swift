@@ -2,7 +2,7 @@ import Geografy_Core_Common
 import Geografy_Core_DesignSystem
 import SwiftUI
 
-/// Pin Drop's choices: the region, then the rounds, how small the countries get, and whether borders show.
+/// Pin Drop's choices: the region, then the rounds and whether borders show.
 /// The solo setup and the multiplayer lobby both use it.
 struct PinDropSettingsSections: View {
     // MARK: - Properties
@@ -21,14 +21,7 @@ private extension PinDropSettingsSections {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
             SectionHeaderView(title: "Region")
                 .id(SetupSection.region)
-            RegionPicker(
-                selection: $configuration.region,
-                regions: PinDropRegion.allCases,
-                color: PinDropStyle.gameColor,
-                continent: \.continent
-            ) { [difficulty = configuration.difficulty] country in
-                country.area >= difficulty.minimumArea
-            }
+            RegionPicker(selectedRegion: $configuration.region, color: PinDropStyle.gameColor)
         }
     }
 
@@ -43,17 +36,6 @@ private extension PinDropSettingsSections {
                         selection: roundOption,
                         options: PinDropConfiguration.roundCounts.map(RoundOption.init)
                     ) { "\($0.count)" }
-                    OptionPickerRow(
-                        "Countries",
-                        selection: $configuration.difficulty,
-                        options: PinDropDifficulty.allCases,
-                        note: configuration.difficulty == .expert ? "Microstates and islands included" : nil
-                    ) { option in
-                        switch option {
-                        case .standard: "Large"
-                        case .expert: "All"
-                        }
-                    }
                     Divider()
                     bordersToggle
                 }

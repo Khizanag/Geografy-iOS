@@ -8,6 +8,15 @@ enum MapPuzzleRules {
 
 // MARK: - Round Size
 extension MapPuzzleRules {
+    /// The region's countries, as every game has them, that the puzzle's map draws.
+    static func countries(
+        in continent: Country.Continent?,
+        from countries: [Country],
+        drawn: Set<String>
+    ) -> [Country] {
+        QuizRegion(continent: continent).filter(countries).filter { drawn.contains($0.code) }
+    }
+
     /// A region needs enough countries to fill every option of a question.
     static func isPlayable(countryCount: Int) -> Bool {
         countryCount >= optionsPerQuestion

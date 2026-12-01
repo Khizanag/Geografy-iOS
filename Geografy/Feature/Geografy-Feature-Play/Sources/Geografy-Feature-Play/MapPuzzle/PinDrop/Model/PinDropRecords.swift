@@ -23,7 +23,7 @@ struct PinDropRecords {
 
     /// Games without borders are harder, so they keep a record of their own.
     private func key(for configuration: PinDropConfiguration) -> String {
-        let base = "pinDrop.best.\(configuration.region.rawValue).\(configuration.difficulty.rawValue)"
+        let base = "pinDrop.best.\(configuration.region.rawValue).all"
         return "\(base).\(configuration.roundCount)" + (configuration.showsBorders ? "" : ".noBorders")
     }
 }
