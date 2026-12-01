@@ -21,23 +21,23 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            giveUpFlag,
+            barPressShade,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var giveUpFlag: BuildNote {
+    var barPressShade: BuildNote {
         BuildNote(
-            commit: "1b4e6572",
-            title: "Give Up Is a Flag",
+            commit: "c631862b",
+            title: "No Shade Behind the Start Bar",
             howToTest: """
-                Start any game, such as Speed Run: the top-left button is a flag, not words, and still asks \
-                before ending the game. With VoiceOver on, it reads Give Up.
+                Open Speed Run's setup, scroll so a region card sits behind the bottom buttons, then press and \
+                hold Multiplayer: the card behind the buttons stays as bright as before, with no dark band.
                 """,
-            systemImage: "flag",
-            color: DesignSystem.Color.orange
+            systemImage: "rectangle.bottomhalf.inset.filled",
+            color: DesignSystem.Color.blue
         ) {
             go.open(.speedRun)
         }
