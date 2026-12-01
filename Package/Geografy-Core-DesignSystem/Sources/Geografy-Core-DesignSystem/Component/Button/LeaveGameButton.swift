@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The one way out of a running game: Give Up, named, in the leading toolbar slot, so nobody mistakes it for closing
-/// a page. The screen confirms before ending, since giving up ends the game.
+/// The one way out of a running game: a flag named Give Up in the leading toolbar slot, never Close's ✕, which reads
+/// as closing a page. The toolbar shows the symbol on iPhone and the name where there's room; VoiceOver reads the
+/// name. The screen confirms before ending, since giving up ends the game.
 public struct LeaveGameButton: View {
     // MARK: - Properties
     @State private var pressCount = 0
@@ -15,10 +16,11 @@ public struct LeaveGameButton: View {
 
     // MARK: - Body
     public var body: some View {
-        // Words, not a symbol: a toolbar shows a labelled symbol as the symbol alone, and a flag reads as nothing.
-        Button(String(localized: "Give Up", bundle: .module)) {
+        Button {
             pressCount += 1
             action()
+        } label: {
+            Label(String(localized: "Give Up", bundle: .module), systemImage: "flag")
         }
         .haptic(.impact(weight: .light), trigger: pressCount)
     }

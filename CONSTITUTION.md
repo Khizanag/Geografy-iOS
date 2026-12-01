@@ -28,7 +28,7 @@ Every game has one way in: its tile opens its setup page, never the game itself.
 
 ### Article 103: every game answers the same way
 
-A game that asks a question with a few answers draws them with the shared answer list and plays the shared feedback: the same glass capsules, the same right and wrong marks, sound, haptic, and spoken result. A game is left with the Give Up text button and a Give Up confirmation, and moves on after an answer as the player's Next Question setting says.
+A game that asks a question with a few answers draws them with the shared answer list and plays the shared feedback: the same glass capsules, the same right and wrong marks, sound, haptic, and spoken result. A game is left with the Give Up flag and a Give Up confirmation, and moves on after an answer as the player's Next Question setting says.
 
 ### Article 104: an odd tile spans its row
 
