@@ -46,3 +46,4 @@ private extension BuildNotes {
         }
     }
 }
+#endif
