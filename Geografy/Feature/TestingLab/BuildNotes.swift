@@ -21,61 +21,59 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            sameCountries,
-            namedGamePicker,
-            multiplayerRooms,
+            giveUpInMatch,
+            giveUpButton,
+            speedRunKeyboard,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var sameCountries: BuildNote {
+    var giveUpInMatch: BuildNote {
         BuildNote(
-            commit: "15195dca",
-            title: "Same Countries in Every Game",
+            commit: "3956b461",
+            title: "Full-Screen Matches, Give Up Without Ending Them",
             howToTest: """
-                Open Pin Drop: Africa shows 54 countries, as in Speed Run, Quiz, and Map Puzzle, and the \
-                Large or All choice is gone. Play Africa or Oceania: island countries such as Cabo Verde, \
-                Mauritius, and Palau can now come up.
+                Start a match from a room: it covers the whole screen, with no tab bar under it. Give Up on one \
+                phone: it shows You Gave Up with the standings changing live, while the other phone plays on and \
+                sees Gave Up on its rival chip. Give Up on the last phone too: both get the final result, the \
+                round lists included. The host's Play Again closes the match back onto the room's lobby.
                 """,
-            systemImage: "globe.europe.africa.fill",
+            systemImage: "flag.fill",
+            color: DesignSystem.Color.teal
+        ) {
+            go.open(.multiplayer)
+        }
+    }
+
+    var giveUpButton: BuildNote {
+        BuildNote(
+            commit: "519fe881",
+            title: "Give Up, in Words",
+            howToTest: """
+                Start any game, such as Speed Run or a Quiz: the top-left button now reads Give Up instead of a \
+                bare close mark, and still asks before ending the game.
+                """,
+            systemImage: "text.badge.xmark",
             color: DesignSystem.Color.orange
         ) {
-            go.open(.pinDrop)
+            go.open(.speedRun)
         }
     }
 
-    var namedGamePicker: BuildNote {
+    var speedRunKeyboard: BuildNote {
         BuildNote(
-            commit: "8569ed96",
-            title: "Named Games in a Room",
+            commit: "b7623e90",
+            title: "Speed Run: Done Hides the Keyboard",
             howToTest: """
-                Open a Room: What to Play lists every game as a named tile, like the quiz types under it, \
-                and Word Search, alone on the last row, takes the full width.
+                In Speed Run, type a name that isn't a country and tap the keyboard's checkmark: the keyboard goes \
+                away and the field says why it didn't count. Tap the field: the keyboard comes back.
                 """,
-            systemImage: "square.grid.2x2.fill",
-            color: DesignSystem.Color.teal
+            systemImage: "keyboard.chevron.compact.down",
+            color: DesignSystem.Color.pink
         ) {
-            go.open(.multiplayer)
-        }
-    }
-
-    var multiplayerRooms: BuildNote {
-        BuildNote(
-            commit: "d7a394b4",
-            title: "Multiplayer: Rooms for Up to 8",
-            howToTest: """
-                On one phone tap Open a Room and pick a game. The other phone lists it under Rooms Nearby with \
-                the host, the game, and how many are in; tap it to join, then I'm Ready, and the host starts. \
-                Mid-game, turn on Airplane Mode on the guest: the game pauses on both, and the host can Continue \
-                Without. Turn it off: the guest finds the room again and the game carries on. At the end, the \
-                host's Play Again takes both back to the room. Give Up as the guest: the host stays in its room.
-                """,
-            systemImage: "person.3.fill",
-            color: DesignSystem.Color.teal
-        ) {
-            go.open(.multiplayer)
+            go.open(.speedRun)
         }
     }
 }
