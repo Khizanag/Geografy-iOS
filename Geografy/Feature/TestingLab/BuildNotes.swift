@@ -21,28 +21,28 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            multiplayerReconnect,
+            multiplayerRooms,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var multiplayerReconnect: BuildNote {
+    var multiplayerRooms: BuildNote {
         BuildNote(
-            commit: "56386527",
-            title: "Multiplayer: Stays Connected",
+            commit: "d7a394b4",
+            title: "Multiplayer: Rooms for Up to 8",
             howToTest: """
-                Host a Speed Run with the map on and join from the other phone. The match no longer drops a few \
-                seconds in. To test a drop, turn on Airplane Mode on one phone mid-game: both show Reconnecting \
-                and the game pauses. Turn it off again: the phones find each other and the game carries on, \
-                scores included. Joining also tries a few times before it says it couldn't.
+                On one phone tap Open a Room and pick a game. The other phone lists it under Rooms Nearby with \
+                the host, the game, and how many are in; tap it to join, then I'm Ready, and the host starts. \
+                Mid-game, turn on Airplane Mode on the guest: the game pauses on both, and the host can Continue \
+                Without. Turn it off: the guest finds the room again and the game carries on. At the end, the \
+                host's Play Again takes both back to the room. Give Up as the guest: the host stays in its room.
                 """,
-            systemImage: "antenna.radiowaves.left.and.right",
+            systemImage: "person.3.fill",
             color: DesignSystem.Color.teal
         ) {
             go.open(.multiplayer)
         }
     }
 }
-#endif
