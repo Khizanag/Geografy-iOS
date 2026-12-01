@@ -21,6 +21,8 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
+            sameCountries,
+            namedGamePicker,
             multiplayerRooms,
         ]
     }
@@ -28,6 +30,37 @@ struct BuildNotes {
 
 // MARK: - Notes
 private extension BuildNotes {
+    var sameCountries: BuildNote {
+        BuildNote(
+            commit: "15195dca",
+            title: "Same Countries in Every Game",
+            howToTest: """
+                Open Pin Drop: Africa shows 54 countries, as in Speed Run, Quiz, and Map Puzzle, and the \
+                Large or All choice is gone. Play Africa or Oceania: island countries such as Cabo Verde, \
+                Mauritius, and Palau can now come up.
+                """,
+            systemImage: "globe.europe.africa.fill",
+            color: DesignSystem.Color.orange
+        ) {
+            go.open(.pinDrop)
+        }
+    }
+
+    var namedGamePicker: BuildNote {
+        BuildNote(
+            commit: "8569ed96",
+            title: "Named Games in a Room",
+            howToTest: """
+                Open a Room: What to Play lists every game as a named tile, like the quiz types under it, \
+                and Word Search, alone on the last row, takes the full width.
+                """,
+            systemImage: "square.grid.2x2.fill",
+            color: DesignSystem.Color.teal
+        ) {
+            go.open(.multiplayer)
+        }
+    }
+
     var multiplayerRooms: BuildNote {
         BuildNote(
             commit: "d7a394b4",
