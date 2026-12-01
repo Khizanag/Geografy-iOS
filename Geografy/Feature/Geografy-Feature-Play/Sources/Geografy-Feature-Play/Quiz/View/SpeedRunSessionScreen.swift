@@ -350,7 +350,8 @@ private extension SpeedRunSessionScreen {
         MatchRound.speedRunOrder(of: targetCountries).firstIndex(of: country.code) ?? 0
     }
 
-    /// Return only arrives when nothing matched, so it explains why and keeps the keyboard up.
+    /// Return only arrives when nothing matched, so it explains why and puts the keyboard away, like any Done. A tap
+    /// on the field brings it back.
     func rejectInput() {
         let normalized = normalizeInput(inputText)
         inputMessage = if isAlreadyNamed(normalized) {
@@ -364,7 +365,7 @@ private extension SpeedRunSessionScreen {
         inputFeedback = .incorrect
         rejectionCount += 1
         soundService.play(.wrong)
-        isInputFocused = true
+        isInputFocused = false
         if let inputMessage {
             AccessibilityNotification.Announcement(inputMessage).post()
         }

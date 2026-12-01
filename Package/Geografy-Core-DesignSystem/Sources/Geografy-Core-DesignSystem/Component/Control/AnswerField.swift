@@ -184,9 +184,10 @@ private extension AnswerField {
 
 // MARK: - Actions
 private extension AnswerField {
+    /// Done puts the keyboard away even with nothing typed; Send with nothing typed keeps it up to type.
     func submit() {
         guard !isBlank else {
-            isFocused.wrappedValue = true
+            isFocused.wrappedValue = showsSendButton
             return
         }
         onSubmit?()
