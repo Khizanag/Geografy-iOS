@@ -117,7 +117,7 @@ private extension LocalMultiplayerEntryScreen {
     @ViewBuilder
     var pills: some View {
         if let preset {
-            InfoPill(preset.game.name, systemImage: preset.game.systemImage, style: .neutral)
+            InfoPill(preset.game.displayName, systemImage: preset.game.icon, style: .neutral)
         }
         InfoPill("Same Wi-Fi or Bluetooth", systemImage: "wifi", style: .neutral)
         if !asksForName {
@@ -166,7 +166,7 @@ private extension LocalMultiplayerEntryScreen {
             )
         }
         return String(
-            localized: "Open a room to play \(preset.game.name) as you set it up, or join a room nearby.",
+            localized: "Open a room to play \(preset.game.displayName) as you set it up, or join a room nearby.",
             bundle: .module
         )
     }

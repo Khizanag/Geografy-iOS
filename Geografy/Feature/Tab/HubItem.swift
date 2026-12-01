@@ -97,7 +97,7 @@ enum HubItem: Identifiable, CaseIterable {
         switch self {
         case .profile: "View your stats and level"
         case .quiz: "Flags, capitals, and more"
-        case .mapPuzzle: "Place countries on the map"
+        case .mapPuzzle: "Name the country the map shows"
         case .pinDrop: "Drop a pin on the named country"
         case .worldFacts: "Records, oceans, landmarks"
         case .countries: "Browse all 197 countries"

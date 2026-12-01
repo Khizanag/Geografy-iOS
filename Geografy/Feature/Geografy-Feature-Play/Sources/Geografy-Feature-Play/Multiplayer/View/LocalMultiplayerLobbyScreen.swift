@@ -110,8 +110,8 @@ private extension LocalMultiplayerLobbyScreen {
             VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
                 EyebrowLabel("Match Settings")
                 Label(
-                    config.game.title(quizType: config.quizType),
-                    systemImage: config.game.systemImage(quizType: config.quizType)
+                    config.game.displayName(quizType: config.quizType),
+                    systemImage: config.game.icon(quizType: config.quizType)
                 )
                     .font(DesignSystem.Font.headline)
                     .foregroundStyle(DesignSystem.Color.textPrimary)

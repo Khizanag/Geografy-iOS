@@ -16,8 +16,8 @@ struct RoomListing: Identifiable {
 
     var hostName: String { hostPeer.displayName }
     var title: String { RoomSnapshot.title(hostName: hostName) }
-    var gameTitle: String { game.title(quizType: quizType) }
-    var gameIcon: String { game.systemImage(quizType: quizType) }
+    var gameTitle: String { game.displayName(quizType: quizType) }
+    var gameIcon: String { game.icon(quizType: quizType) }
     var isFull: Bool { playerCount >= RoomSnapshot.capacity }
     var canJoin: Bool { isOpen && !isFull }
 }

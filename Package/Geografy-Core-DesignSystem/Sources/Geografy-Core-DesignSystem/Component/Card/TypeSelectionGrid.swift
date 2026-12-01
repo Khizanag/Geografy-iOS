@@ -58,12 +58,26 @@ public struct TypeSelectionGrid<T: SelectableType>: View {
 
 // MARK: - Layouts
 private extension TypeSelectionGrid {
+    /// A last tile alone on its row takes the full width, so the grid never ends in a gap.
     var grid: some View {
-        LazyVGrid(columns: gridColumns, spacing: DesignSystem.Spacing.sm) {
-            ForEach(items) { item in
-                typeTile(item)
+        VStack(spacing: DesignSystem.Spacing.sm) {
+            LazyVGrid(columns: gridColumns, spacing: DesignSystem.Spacing.sm) {
+                ForEach(pairedItems) { item in
+                    typeTile(item)
+                }
+            }
+            if let loneItem {
+                typeTile(loneItem)
             }
         }
+    }
+
+    var loneItem: T? {
+        gridColumns.count > 1 && !items.count.isMultiple(of: gridColumns.count) ? items.last : nil
+    }
+
+    var pairedItems: [T] {
+        loneItem == nil ? items : Array(items.dropLast())
     }
 
     var gridColumns: [GridItem] {

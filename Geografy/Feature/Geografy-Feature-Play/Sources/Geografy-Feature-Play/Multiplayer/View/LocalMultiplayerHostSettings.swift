@@ -30,17 +30,16 @@ private extension LocalMultiplayerHostSettings {
         }
     }
 
-    /// Five games are glyphs, each keeping its name for VoiceOver; the chosen one names the section.
+    /// Every game as a named tile, the same tiles the quiz types below use.
     var gamePickerSection: some View {
-        settingsSection(coordinator.game.title) {
-            Picker("Game", selection: $coordinator.game) {
-                ForEach(LocalGame.allCases) { game in
-                    Label(game.title, systemImage: game.systemImage)
-                        .labelStyle(.iconOnly)
-                        .tag(game)
-                }
-            }
-            .pickerStyle(.segmented)
+        settingsSection("What to Play") {
+            TypeSelectionGrid(
+                items: LocalGame.allCases,
+                selectedIDs: [coordinator.game.id],
+                color: LocalMultiplayerEntryScreen.color,
+                layout: .grid,
+                onSelect: { coordinator.game = $0 }
+            )
         }
     }
 
