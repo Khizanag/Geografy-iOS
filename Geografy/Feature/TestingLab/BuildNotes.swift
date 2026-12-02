@@ -21,26 +21,27 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            seaNeighborColors,
+            mapPuzzleTyping,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var seaNeighborColors: BuildNote {
+    var mapPuzzleTyping: BuildNote {
         BuildNote(
-            commit: "52424a2f",
-            title: "Sea Neighbors Get Their Own Colors",
+            commit: "6cb2b7c4",
+            title: "Type the Name in Map Puzzle",
             howToTest: """
-                On the World Map, zoom in on Scandinavia: Norway and Denmark, across the Skagerrak, now have \
-                different colors. Pick another palette from the More menu and check again; island neighbors in the \
-                Caribbean and the Mediterranean differ more often too.
+                Open Map Puzzle and set Answer Mode to Typing under Game. Each round, type the highlighted \
+                country's name: "czechia", "turkiye", and names without accents count. A wrong name turns red and \
+                the right one shows under the map. Typing pays 1.5× XP. Open a Multiplayer room from setup: the \
+                lobby says Typing and every phone plays it.
                 """,
-            systemImage: "paintpalette",
-            color: DesignSystem.Color.blue
+            systemImage: "keyboard",
+            color: DesignSystem.Color.purple
         ) {
-            go.selectTab(.map)
+            go.open(.mapPuzzle)
         }
     }
 }
