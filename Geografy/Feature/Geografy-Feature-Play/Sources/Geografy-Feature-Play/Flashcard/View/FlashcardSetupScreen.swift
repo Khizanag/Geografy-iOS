@@ -129,8 +129,8 @@ private extension FlashcardSetupScreen {
             CardView {
                 OptionPickerRow(
                     "Cards",
-                    selection: $sessionSize,
-                    options: FlashcardSessionSize.allCases,
+                    selection: shownSessionSize,
+                    options: sessionSizes,
                     note: sessionNote,
                     label: \.title
                 )
@@ -180,6 +180,20 @@ private extension FlashcardSetupScreen {
 
     var dueCards: [FlashcardItem] {
         flashcardService.dueCards(of: cardType, in: region.filter(countryDataService.countries))
+    }
+
+    /// Only the sizes that study fewer than all the cards due, then All Due.
+    var sessionSizes: [FlashcardSessionSize] {
+        FlashcardSessionSize.allCases.filter { CountOptions.isOffered($0.limit, available: dueCards.count) }
+    }
+
+    /// The saved size, shown as All Due while it covers every card due; it comes back once more are due.
+    var shownSessionSize: Binding<FlashcardSessionSize> {
+        Binding {
+            CountOptions.shown(sessionSize.limit, available: dueCards.count) == nil ? .all : sessionSize
+        } set: { size in
+            sessionSize = size
+        }
     }
 
     var sessionCards: [FlashcardItem] {

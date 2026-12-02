@@ -1,12 +1,14 @@
 import Geografy_Core_Common
 import Geografy_Core_DesignSystem
 import Geografy_Core_Navigation
+import Geografy_Core_Service
 import SwiftUI
 
 /// Sets up a Pin Drop game: the region, how many rounds, and whether borders show.
 public struct PinDropSetupScreen: View {
     // MARK: - Properties
     @Environment(Navigator.self) private var coordinator
+    @Environment(CountryDataService.self) private var countryDataService
     @Environment(\.locale) private var locale
 
     @AppStorage("pinDrop_region") private var region: QuizRegion = .europe
@@ -35,10 +37,12 @@ public struct PinDropSetupScreen: View {
 
 // MARK: - Subviews
 private extension PinDropSetupScreen {
+    /// The game as it plays: a saved count that covers the whole region plays as All, and is kept for a bigger one.
     var configuration: PinDropConfiguration {
-        PinDropConfiguration(
+        let savedCount = storedRoundCount > 0 ? storedRoundCount : nil
+        return PinDropConfiguration(
             region: region,
-            roundCount: storedRoundCount > 0 ? storedRoundCount : nil,
+            roundCount: CountOptions.shown(savedCount, available: region.filter(countryDataService.countries).count),
             showsBorders: showsBorders
         )
     }
@@ -47,8 +51,10 @@ private extension PinDropSetupScreen {
         Binding {
             configuration
         } set: { new in
+            if new.roundCount != configuration.roundCount {
+                storedRoundCount = new.roundCount ?? 0
+            }
             region = new.region
-            storedRoundCount = new.roundCount ?? 0
             showsBorders = new.showsBorders
         }
     }

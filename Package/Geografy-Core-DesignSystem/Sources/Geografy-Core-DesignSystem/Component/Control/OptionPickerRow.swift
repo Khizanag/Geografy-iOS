@@ -2,7 +2,8 @@ import Geografy_Core_Common
 import SwiftUI
 
 /// One setting in an options card: a title over a native segmented control, with an optional note below.
-/// Long labels or accessibility text sizes get a menu instead, so no segment is ever truncated.
+/// Long labels or accessibility text sizes get a menu instead, so no segment is ever truncated. A lone option shows
+/// as the setting's value, since there's nothing to pick between.
 public struct OptionPickerRow<Option: Hashable & Identifiable>: View {
     // MARK: - Style
     public enum Style {
@@ -40,7 +41,9 @@ public struct OptionPickerRow<Option: Hashable & Identifiable>: View {
     // MARK: - Body
     public var body: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
-            if usesMenu {
+            if options.count == 1, let option = options.first {
+                valueRow(option)
+            } else if usesMenu {
                 menuRow
             } else {
                 titleText
@@ -76,6 +79,25 @@ private extension OptionPickerRow {
     }
 
     var menuRow: some View {
+        titledRow {
+            picker
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(DesignSystem.Color.textSecondary)
+        }
+    }
+
+    func valueRow(_ option: Option) -> some View {
+        titledRow {
+            Text(label(option))
+                .font(DesignSystem.Font.subheadline)
+                .foregroundStyle(DesignSystem.Color.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The title with its control beside it, or under it at accessibility text sizes.
+    func titledRow(@ViewBuilder trailing: () -> some View) -> some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignSystem.Spacing.xxs))
             : AnyLayout(HStackLayout(spacing: DesignSystem.Spacing.sm))
@@ -84,10 +106,7 @@ private extension OptionPickerRow {
             if !dynamicTypeSize.isAccessibilitySize {
                 Spacer(minLength: DesignSystem.Spacing.xs)
             }
-            picker
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(DesignSystem.Color.textSecondary)
+            trailing()
         }
     }
 }

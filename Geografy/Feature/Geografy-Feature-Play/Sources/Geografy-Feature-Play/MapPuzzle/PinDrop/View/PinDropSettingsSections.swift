@@ -1,11 +1,14 @@
 import Geografy_Core_Common
 import Geografy_Core_DesignSystem
+import Geografy_Core_Service
 import SwiftUI
 
 /// Pin Drop's choices: the region, then the rounds and whether borders show.
 /// The solo setup and the multiplayer lobby both use it.
 struct PinDropSettingsSections: View {
     // MARK: - Properties
+    @Environment(CountryDataService.self) private var countryDataService
+
     @Binding var configuration: PinDropConfiguration
 
     // MARK: - Body
@@ -34,7 +37,7 @@ private extension PinDropSettingsSections {
                     OptionPickerRow(
                         "Rounds",
                         selection: roundOption,
-                        options: PinDropConfiguration.roundCounts.map(RoundOption.init)
+                        options: roundOptions
                     ) { $0.title }
                     Divider()
                     bordersToggle
@@ -77,9 +80,23 @@ private extension PinDropSettingsSections {
         }
     }
 
+    /// The region's country count, as its tile shows it. Pin Drop leaves out a country only its map can't reach,
+    /// and no round count falls between the two.
+    var countryCount: Int {
+        configuration.region.filter(countryDataService.countries).count
+    }
+
+    /// Only the counts that play fewer than all the region's countries, then All.
+    var roundOptions: [RoundOption] {
+        PinDropConfiguration.roundCounts
+            .filter { CountOptions.isOffered($0, available: countryCount) }
+            .map(RoundOption.init)
+    }
+
+    /// The saved count, shown as All while it covers the whole region; it comes back in a bigger one.
     var roundOption: Binding<RoundOption> {
         Binding {
-            RoundOption(count: configuration.roundCount)
+            RoundOption(count: CountOptions.shown(configuration.roundCount, available: countryCount))
         } set: { option in
             configuration.roundCount = option.count
         }
