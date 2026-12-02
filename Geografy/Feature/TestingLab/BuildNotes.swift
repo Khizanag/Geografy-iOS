@@ -21,26 +21,26 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            pinDropAll,
+            tinyCountryDots,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var pinDropAll: BuildNote {
+    var tinyCountryDots: BuildNote {
         BuildNote(
-            commit: "b7fa5fee",
-            title: "Pin Drop Can Ask Every Country",
+            commit: "9bb2233e",
+            title: "Tiny Countries Show as Dots",
             howToTest: """
-                Open Pin Drop and pick All under Rounds: the header says Every country, and Europe plays all 45. \
-                The dashes under the country fold into one strip that still colors each round. In multiplayer, \
-                both phones need this build.
+                On the World Map, zoom in on Italy: the Vatican, San Marino, Monaco, and Liechtenstein show as \
+                small dots in their own colors. Tap beside the Vatican's dot to select it. Zoomed out to the \
+                whole world, the dots go away.
                 """,
-            systemImage: "mappin.and.ellipse",
-            color: DesignSystem.Color.orange
+            systemImage: "smallcircle.filled.circle",
+            color: DesignSystem.Color.blue
         ) {
-            go.open(.pinDrop)
+            go.selectTab(.map)
         }
     }
 }
