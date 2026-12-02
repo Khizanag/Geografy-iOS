@@ -1,12 +1,9 @@
 import Geografy_Core_Common
 import Geografy_Core_DesignSystem
-import Geografy_Core_Service
 import SwiftUI
 
 public struct QuizTypingInputView: View {
     // MARK: - Properties
-    @Environment(\.locale) private var locale
-
     public let question: QuizQuestion
     public let quizType: QuizType
     public let showFeedback: Bool
@@ -18,12 +15,6 @@ public struct QuizTypingInputView: View {
     @Binding var showFlagPreview: Bool
     public let onSubmit: () -> Void
 
-    @State private var suggestions: [Country] = []
-    @State private var foldedNames: [String] = []
-
-    @FocusState private var isInputFocused: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -32,13 +23,6 @@ public struct QuizTypingInputView: View {
         mainContent
             .padding(.horizontal, DesignSystem.Spacing.md)
             .padding(.bottom, DesignSystem.Spacing.md)
-            .onAppear { isInputFocused = true }
-            .onChange(of: showFeedback) { _, newValue in
-                if newValue { isInputFocused = false }
-            }
-            .onChange(of: typingInput) { _, newValue in
-                updateSuggestions(for: newValue)
-            }
     }
 }
 
@@ -49,7 +33,15 @@ private extension QuizTypingInputView {
             promptSection
                 .padding(.top, DesignSystem.Spacing.md)
             Spacer(minLength: DesignSystem.Spacing.lg)
-            typingSection
+            TypedAnswerInput(
+                answer: correctAnswerText,
+                showFeedback: showFeedback,
+                isCorrect: isCorrectAnswer,
+                suggestionPool: showAutocomplete ? countries : [],
+                text: $typingInput,
+                showHint: $showHint,
+                onSubmit: onSubmit
+            )
         }
     }
 }
@@ -133,127 +125,8 @@ private extension QuizTypingInputView {
     }
 }
 
-// MARK: - Typing Input
-private extension QuizTypingInputView {
-    var typingSection: some View {
-        VStack(spacing: DesignSystem.Spacing.md) {
-            controlsRow
-
-            if showFeedback, !isCorrectAnswer {
-                correctAnswerLabel
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
-            }
-
-            if showAutocomplete, !suggestions.isEmpty, isInputFocused, !showFeedback {
-                suggestionsList
-            }
-
-            inputField
-        }
-    }
-
-    var suggestionsList: some View {
-        CardView {
-            VStack(spacing: 0) {
-                ForEach(suggestions) { country in
-                    Button {
-                        typingInput = country.name
-                        isInputFocused = false
-                        onSubmit()
-                    } label: {
-                        CountryListRow(country: country)
-                            .padding(.horizontal, DesignSystem.Spacing.sm)
-                            .padding(.vertical, DesignSystem.Spacing.xs)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    var inputField: some View {
-        AnswerField(
-            String(localized: "Type your answer", bundle: .module, in: locale),
-            text: $typingInput,
-            isFocused: $isInputFocused,
-            feedback: feedback,
-            onSubmit: onSubmit
-        )
-        .disabled(showFeedback)
-    }
-
-    var correctAnswerLabel: some View {
-        InfoPill(correctAnswerText, systemImage: "checkmark", style: .tinted(DesignSystem.Color.success))
-            .accessibilityElement(children: .combine)
-        .accessibilityLabel("Correct answer: \(correctAnswerText)")
-    }
-
-    var controlsRow: some View {
-        HStack(spacing: DesignSystem.Spacing.sm) {
-            hintButton
-            Spacer()
-        }
-    }
-
-    var hintButton: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7)) {
-                showHint.toggle()
-            }
-        } label: {
-            HStack(spacing: DesignSystem.Spacing.xxs) {
-                Image(systemName: showHint ? "lightbulb.fill" : "lightbulb")
-                    .font(DesignSystem.Font.caption)
-                    .accessibilityHidden(true)
-                Text(showHint ? hintText : "Hint")
-                    .font(DesignSystem.Font.caption)
-                    .fontWeight(.medium)
-                    .contentTransition(.opacity)
-            }
-            .foregroundStyle(DesignSystem.Color.textPrimary)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
-        .disabled(showFeedback)
-        .accessibilityLabel(showHint ? "Hint: \(hintText)" : "Hint")
-        .accessibilityHint(showHint ? "" : "Shows the first letters of the answer")
-        .haptic(.selection, trigger: showHint)
-    }
-}
-
-// MARK: - Suggestions
-private extension QuizTypingInputView {
-    func updateSuggestions(for input: String) {
-        guard showAutocomplete, !input.isEmpty else {
-            suggestions = []
-            return
-        }
-        if foldedNames.count != countries.count {
-            foldedNames = countries.map { Self.fold($0.name) }
-        }
-        let query = Self.fold(input)
-        suggestions = Array(
-            zip(countries, foldedNames)
-                .lazy
-                .filter { $0.1.contains(query) }
-                .prefix(5)
-                .map(\.0)
-        )
-    }
-
-    static func fold(_ text: String) -> String {
-        text.lowercased()
-            .folding(options: .diacriticInsensitive, locale: .current)
-    }
-}
-
 // MARK: - Helpers
 private extension QuizTypingInputView {
-    var feedback: AnswerField.Feedback {
-        guard showFeedback else { return .none }
-        return isCorrectAnswer ? .correct : .incorrect
-    }
-
     var correctAnswerText: String {
         if let correctOption = question.options.first(where: { $0.id == question.correctOptionID }),
            let text = correctOption.text {
@@ -263,11 +136,5 @@ private extension QuizTypingInputView {
             return question.correctCountry.capital
         }
         return question.correctCountry.name
-    }
-
-    var hintText: String {
-        let answer = correctAnswerText
-        guard answer.count >= 2 else { return answer }
-        return String(answer.prefix(2)) + "..."
     }
 }

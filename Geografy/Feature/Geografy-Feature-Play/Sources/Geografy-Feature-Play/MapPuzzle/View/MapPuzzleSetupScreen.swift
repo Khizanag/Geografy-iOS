@@ -12,6 +12,7 @@ public struct MapPuzzleSetupScreen: View {
     /// A continent's raw value, or `worldKey` for the whole world.
     @AppStorage("mapPuzzle_selectedContinent") private var storedRegion = Self.worldKey
     @AppStorage("mapPuzzle_questionCount") private var questionCount: QuestionCount = .ten
+    @AppStorage("mapPuzzle_answerMode") private var answerMode: QuizAnswerMode = .multipleChoice
 
     /// The whole world on top, then each continent, as in every game's region choice.
     private let regions: [Country.Continent?] = [nil] + Country.Continent.allCases.filter { $0 != .antarctica }
@@ -37,7 +38,11 @@ public struct MapPuzzleSetupScreen: View {
             .bottomActionBar {
                 ButtonRow {
                     MultiplayerSetupButton(
-                        preset: .mapPuzzle(continent: selectedRegion.wrappedValue, count: questionCount)
+                        preset: .mapPuzzle(
+                            continent: selectedRegion.wrappedValue,
+                            count: questionCount,
+                            answerMode: answerMode
+                        )
                     )
                     startButton
                 }
@@ -89,13 +94,22 @@ private extension MapPuzzleSetupScreen {
             SectionHeaderView(title: "Game")
                 .id(SetupSection.game)
             CardView {
-                OptionPickerRow(
-                    "Rounds",
-                    selection: $questionCount,
-                    options: QuestionCount.allCases,
-                    note: roundsNote,
-                    label: \.displayName
-                )
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+                    OptionPickerRow(
+                        "Rounds",
+                        selection: $questionCount,
+                        options: QuestionCount.allCases,
+                        note: roundsNote,
+                        label: \.displayName
+                    )
+                    OptionPickerRow(
+                        "Answer Mode",
+                        selection: $answerMode,
+                        options: MapPuzzleRules.answerModes,
+                        note: answerModeNote,
+                        label: \.displayName
+                    )
+                }
                 .padding(DesignSystem.Spacing.md)
             }
         }
@@ -104,7 +118,11 @@ private extension MapPuzzleSetupScreen {
     var startButton: some View {
         GlassButton("Start Puzzle", systemImage: "play.fill", fullWidth: true) {
             coordinator.cover(
-                PlayRoute.mapPuzzleGame(continent: selectedRegion.wrappedValue, questionCount: questionCount)
+                PlayRoute.mapPuzzleGame(
+                    continent: selectedRegion.wrappedValue,
+                    questionCount: questionCount,
+                    answerMode: answerMode
+                )
             )
         }
         .disabled(!MapPuzzleRules.isPlayable(countryCount: countryCount(for: selectedRegion.wrappedValue)))
@@ -122,9 +140,30 @@ private extension MapPuzzleSetupScreen {
         return [
             GameIntroHeader.Fact(regionTitle, systemImage: "globe", showing: SetupSection.region),
             GameIntroHeader.Fact("\(rounds) rounds", systemImage: "list.number", showing: SetupSection.game),
-            GameIntroHeader.Fact("\(MapPuzzleRules.optionsPerQuestion) choices each", systemImage: "square.grid.2x2"),
+            answerFact,
             GameIntroHeader.Fact("About \(minutes) min", systemImage: "clock"),
         ]
+    }
+
+    /// How each name is given, and a button to the setting that changes it.
+    var answerFact: GameIntroHeader.Fact {
+        switch answerMode {
+        case .typing:
+            GameIntroHeader.Fact("Type each name", systemImage: "keyboard", showing: SetupSection.game)
+        case .multipleChoice, .spellingBee:
+            GameIntroHeader.Fact(
+                "\(MapPuzzleRules.optionsPerQuestion) choices each",
+                systemImage: "square.grid.2x2",
+                showing: SetupSection.game
+            )
+        }
+    }
+
+    var answerModeNote: String? {
+        switch answerMode {
+        case .typing: String(localized: "Type each country's name for 1.5× XP.", bundle: .module)
+        case .multipleChoice, .spellingBee: nil
+        }
     }
 
     static let worldKey = "world"

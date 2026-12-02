@@ -27,6 +27,36 @@ struct MapPuzzleRulesTests {
         #expect(MapPuzzleRules.questionCount(requested: requested, countryCount: countryCount) == expected)
     }
 
+    @Test("A typed name counts by its own spelling or a common other name", arguments: [
+        ("United States", true),
+        ("united states", true),
+        ("USA", true),
+        ("u.s.", true),
+        ("  america ", true),
+        ("Canada", false),
+        ("United", false),
+    ])
+    func typedName(input: String, expected: Bool) {
+        let unitedStates = SpeedRunNameIndexTests.makeCountry("US", "United States")
+        #expect(MapPuzzleRules.accepts(input, for: unitedStates) == expected)
+    }
+
+    @Test("A typed name ignores accents and punctuation", arguments: ["Côte d'Ivoire", "cote divoire", "Ivory Coast"])
+    func typedNameFolding(input: String) {
+        let ivoryCoast = SpeedRunNameIndexTests.makeCountry("CI", "Côte d'Ivoire")
+        #expect(MapPuzzleRules.accepts(input, for: ivoryCoast))
+    }
+
+    @Test("A country goes by its newer or shorter name too", arguments: [
+        ("CZ", "Czech Republic", "Czechia"),
+        ("TR", "Turkey", "Türkiye"),
+        ("SZ", "Eswatini", "Swaziland"),
+        ("LC", "Saint Lucia", "St. Lucia"),
+    ])
+    func otherNames(code: String, name: String, typed: String) {
+        #expect(MapPuzzleRules.accepts(typed, for: SpeedRunNameIndexTests.makeCountry(code, name)))
+    }
+
     @Test("The time estimate rounds up to whole minutes", arguments: [
         (0, 0),
         (1, 1),

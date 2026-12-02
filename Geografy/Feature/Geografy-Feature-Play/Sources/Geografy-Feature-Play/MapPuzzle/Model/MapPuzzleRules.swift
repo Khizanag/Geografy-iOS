@@ -4,6 +4,16 @@ import Geografy_Core_Common
 enum MapPuzzleRules {
     static let optionsPerQuestion = 4
     static let estimatedSecondsPerQuestion = 12
+    /// Picking the name from a few, or typing it.
+    static let answerModes: [QuizAnswerMode] = [.multipleChoice, .typing]
+}
+
+// MARK: - Typed Answers
+extension MapPuzzleRules {
+    /// Whether a typed answer names `country`, by its name or a name it's commonly typed as.
+    static func accepts(_ input: String, for country: Country) -> Bool {
+        QuizSession.matches(input, anyOf: SpeedRunNameIndex.names(of: country))
+    }
 }
 
 // MARK: - Round Size

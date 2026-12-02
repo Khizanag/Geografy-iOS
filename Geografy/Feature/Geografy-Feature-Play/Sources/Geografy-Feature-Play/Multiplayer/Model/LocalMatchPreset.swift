@@ -11,7 +11,7 @@ enum LocalMatchPreset: Hashable {
         metric: ComparisonMetric
     )
     /// Nil for the whole world.
-    case mapPuzzle(continent: Country.Continent?, count: QuestionCount)
+    case mapPuzzle(continent: Country.Continent?, count: QuestionCount, answerMode: QuizAnswerMode)
     case pinDrop(PinDropConfiguration)
     case speedRun(region: QuizRegion, showsMap: Bool)
     case wordSearch(WordSearchTheme)

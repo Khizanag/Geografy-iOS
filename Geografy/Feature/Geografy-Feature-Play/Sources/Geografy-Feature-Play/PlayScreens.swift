@@ -42,8 +42,8 @@ private extension RouteRegistry {
             case .dailyChallenge: DailyChallengeScreen()
             case .learningPath: LearningPathScreen()
             case .mapPuzzle(let continent): MapPuzzleSetupScreen(continent: continent)
-            case let .mapPuzzleGame(continent, questionCount):
-                MapPuzzleScreen(continent: continent, questionCount: questionCount)
+            case let .mapPuzzleGame(continent, questionCount, answerMode):
+                MapPuzzleScreen(continent: continent, questionCount: questionCount, answerMode: answerMode)
             case .multiplayer: LocalMultiplayerEntryScreen()
             case .pinDrop: PinDropSetupScreen()
             case .quizLibrary(let tab): QuizLibraryScreen(tab: tab)

@@ -19,11 +19,15 @@ struct MapPuzzleScreen: View {
     @Environment(GeoJSONCache.self) private var geoJSONCache
 
     @ScaledMetric(relativeTo: .body) private var mapHeight: CGFloat = 220
+    /// How far the map gives way to the keyboard when the name is typed.
+    @ScaledMetric(relativeTo: .body) private var mapMinimumHeight: CGFloat = 120
 
     /// Nil for the whole world.
     let continent: Country.Continent?
     /// The rounds chosen in setup; a region with fewer countries asks about each of them once.
     let questionCount: QuestionCount
+    /// Picking the name from a few, or typing it.
+    let answerMode: QuizAnswerMode
     /// Set when playing against other phones; the match then brings the rounds and its own Give Up.
     let match: (any LocalMatch)?
     /// The host's rounds, in the host's order, when playing a match.
@@ -33,6 +37,9 @@ struct MapPuzzleScreen: View {
     @State private var currentIndex = 0
     @State private var checkedAnswer: CheckedAnswer?
     @State private var selectedOptionID: UUID?
+    @State private var typedAnswer = ""
+    @State private var typedIsCorrect = false
+    @State private var showHint = false
     @State private var showFeedback = false
     @State private var correctCount = 0
     @State private var showSummary = false
@@ -48,11 +55,13 @@ struct MapPuzzleScreen: View {
     init(
         continent: Country.Continent?,
         questionCount: QuestionCount,
+        answerMode: QuizAnswerMode = .multipleChoice,
         match: (any LocalMatch)? = nil,
         matchRounds: [MapPuzzleRound] = []
     ) {
         self.continent = continent
         self.questionCount = questionCount
+        self.answerMode = answerMode
         self.match = match
         self.matchRounds = matchRounds
     }
@@ -92,6 +101,7 @@ private extension MapPuzzleScreen {
             MapPuzzleSummaryView(
                 correctCount: correctCount,
                 questionCount: questions.count,
+                xpEarned: earnedXP,
                 onPlayAgain: { reset() },
                 onDone: { dismiss() }
             )
@@ -135,19 +145,38 @@ private extension MapPuzzleScreen {
                         .padding(.top, DesignSystem.Spacing.sm)
                 }
                 Spacer(minLength: DesignSystem.Spacing.lg)
-                QuizOptionList(
-                    options: question.options,
-                    selectedOptionID: selectedOptionID,
-                    correctOptionID: question.correctOptionID,
-                    showFeedback: showFeedback,
-                    onSelect: select
-                )
+                answerInput(question)
             }
             .padding(.horizontal, DesignSystem.Spacing.md)
             .padding(.bottom, DesignSystem.Spacing.md)
         }
         .padding(.top, DesignSystem.Spacing.sm)
         .readableContentWidth()
+    }
+
+    @ViewBuilder
+    func answerInput(_ question: PuzzleQuestion) -> some View {
+        switch answerMode {
+        case .typing:
+            TypedAnswerInput(
+                answer: question.country.name,
+                showFeedback: showFeedback,
+                isCorrect: typedIsCorrect,
+                suggestionPool: [],
+                revealsAnswer: false,
+                text: $typedAnswer,
+                showHint: $showHint,
+                onSubmit: submitTyped
+            )
+        case .multipleChoice, .spellingBee:
+            QuizOptionList(
+                options: question.options,
+                selectedOptionID: selectedOptionID,
+                correctOptionID: question.correctOptionID,
+                showFeedback: showFeedback,
+                onSelect: select
+            )
+        }
     }
 
     var progressHeader: some View {
@@ -174,7 +203,8 @@ private extension MapPuzzleScreen {
                     highlight: ContinentOutlineView.Highlight(countryCode: question.country.code, color: gameColor),
                     zoom: zoom
                 )
-                .frame(height: mapHeight)
+                .frame(minHeight: mapMinimumHeight, maxHeight: mapHeight)
+                .layoutPriority(1)
                 .clipped()
                 .accessibilityHidden(true)
                 // Pinch to look closer at a small highlighted country.
@@ -220,7 +250,17 @@ private extension MapPuzzleScreen {
     func select(_ optionID: UUID) {
         guard selectedOptionID == nil, let question = currentQuestion else { return }
         selectedOptionID = optionID
-        let isCorrect = optionID == question.correctOptionID
+        check(isCorrect: optionID == question.correctOptionID, question: question)
+    }
+
+    func submitTyped() {
+        let typed = typedAnswer.trimmingCharacters(in: .whitespaces)
+        guard !showFeedback, !typed.isEmpty, let question = currentQuestion else { return }
+        typedIsCorrect = MapPuzzleRules.accepts(typed, for: question.country)
+        check(isCorrect: typedIsCorrect, question: question)
+    }
+
+    func check(isCorrect: Bool, question: PuzzleQuestion) {
         if isCorrect {
             correctCount += 1
         }
@@ -242,8 +282,7 @@ private extension MapPuzzleScreen {
         }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
             currentIndex += 1
-            selectedOptionID = nil
-            showFeedback = false
+            clearAnswer()
         }
     }
 
@@ -254,10 +293,7 @@ private extension MapPuzzleScreen {
             return
         }
         #if !os(tvOS)
-        xpService.award(
-            XPRules.mapPuzzle(questions: questions.count, correct: correctCount),
-            source: .mapPuzzleCompleted
-        )
+        xpService.award(earnedXP, source: .mapPuzzleCompleted)
         #endif
         showSummary = true
     }
@@ -301,11 +337,17 @@ private extension MapPuzzleScreen {
         return PuzzleQuestion(country: country, options: options, correctOptionID: answerID)
     }
 
+    func clearAnswer() {
+        selectedOptionID = nil
+        typedAnswer = ""
+        showHint = false
+        showFeedback = false
+    }
+
     func reset() {
         transition.cancel()
         currentIndex = 0
-        selectedOptionID = nil
-        showFeedback = false
+        clearAnswer()
         correctCount = 0
         showSummary = false
         buildQuestions()
@@ -335,6 +377,10 @@ private extension MapPuzzleScreen {
 
     var regionName: String {
         continent?.displayName ?? String(localized: "the world", bundle: .module)
+    }
+
+    var earnedXP: Int {
+        XPRules.mapPuzzle(questions: questions.count, correct: correctCount, isTyping: answerMode == .typing)
     }
 
     var isPlaying: Bool {

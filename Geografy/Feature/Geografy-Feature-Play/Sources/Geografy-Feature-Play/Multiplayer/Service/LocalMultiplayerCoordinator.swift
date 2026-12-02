@@ -43,6 +43,7 @@ public final class LocalMultiplayerCoordinator {
     /// Nil for the whole world.
     var mapPuzzleContinent: Country.Continent? { didSet { shareSettings() } }
     var mapPuzzleQuestionCount: QuestionCount = .ten { didSet { shareSettings() } }
+    var mapPuzzleAnswerMode: QuizAnswerMode = .multipleChoice { didSet { shareSettings() } }
     var wordSearchTheme: WordSearchTheme = .countries { didSet { shareSettings() } }
     /// Starts from the host's own Speed Run choice.
     var speedRunShowsMap = UserDefaults.standard.bool(forKey: SpeedRunMap.storageKey) { didSet { shareSettings() } }

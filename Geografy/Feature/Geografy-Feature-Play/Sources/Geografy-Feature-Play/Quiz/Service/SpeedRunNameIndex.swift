@@ -28,6 +28,11 @@ extension SpeedRunNameIndex {
     }
 
     /// Lowercases and strips diacritics so "Côte d'Ivoire" and "cote d'ivoire" compare equal.
+    /// A country's name and the other names it's commonly typed as, such as "USA" or "Ivory Coast".
+    static func names(of country: Country) -> [String] {
+        [country.name] + (alternateNames[country.code] ?? [])
+    }
+
     static func normalize(_ name: String) -> String {
         name.lowercased()
             .folding(options: .diacriticInsensitive, locale: .current)
@@ -45,7 +50,18 @@ private extension SpeedRunNameIndex {
         "CG": ["republic of congo", "congo republic", "republic of the congo"],
         "CI": ["ivory coast", "cote d'ivoire", "cote divoire"],
         "MM": ["burma"],
-        "CZ": ["czech republic"],
+        "CZ": ["czech republic", "czechia"],
+        "TR": ["turkiye"],
+        "SZ": ["swaziland"],
+        "VA": ["vatican", "holy see"],
+        "NL": ["holland"],
+        "BA": ["bosnia"],
+        "GM": ["the gambia"],
+        "BS": ["the bahamas"],
+        "PS": ["state of palestine"],
+        "LC": ["st lucia"],
+        "KN": ["st kitts and nevis"],
+        "VC": ["st vincent and the grenadines"],
         "TL": ["east timor"],
         "FM": ["micronesia"],
         "MK": ["north macedonia", "macedonia"],

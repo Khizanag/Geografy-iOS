@@ -79,12 +79,20 @@ private extension LocalMultiplayerHostSettings {
         }
         settingsSection("Game") {
             CardView {
-                OptionPickerRow(
-                    "Rounds",
-                    selection: $coordinator.mapPuzzleQuestionCount,
-                    options: QuestionCount.allCases,
-                    label: \.displayName
-                )
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+                    OptionPickerRow(
+                        "Rounds",
+                        selection: $coordinator.mapPuzzleQuestionCount,
+                        options: QuestionCount.allCases,
+                        label: \.displayName
+                    )
+                    OptionPickerRow(
+                        "Answer Mode",
+                        selection: $coordinator.mapPuzzleAnswerMode,
+                        options: MapPuzzleRules.answerModes,
+                        label: \.displayName
+                    )
+                }
                 .padding(DesignSystem.Spacing.md)
             }
         }

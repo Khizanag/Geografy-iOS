@@ -193,7 +193,7 @@ private extension QuizSession {
         return answers.filter { !$0.isEmpty }
     }
 
-    static func normalized(_ text: String) -> String {
+    nonisolated static func normalized(_ text: String) -> String {
         text
             .trimmingCharacters(in: .whitespaces)
             .lowercased()
@@ -205,7 +205,7 @@ private extension QuizSession {
 extension QuizSession {
     /// Whether a typed answer names one of `answers`, ignoring case, accents, spaces, and punctuation.
     /// Every game that takes a typed answer checks it this way.
-    static func matches(_ input: String, anyOf answers: [String]) -> Bool {
+    nonisolated static func matches(_ input: String, anyOf answers: [String]) -> Bool {
         let typed = normalized(input)
         let typedLetters = typed.filter(\.isLetter)
         return answers.contains { answer in

@@ -53,7 +53,9 @@ private extension LocalMultiplayerLobbyScreen {
             )
         case .mapPuzzle:
             let region = config.mapPuzzleContinent?.displayName ?? String(localized: "Whole World", bundle: .module)
-            return String(localized: "\(region) · \(config.mapPuzzleQuestionCount.rawValue) rounds", bundle: .module)
+            let rounds = config.mapPuzzleQuestionCount.rawValue
+            let mode = config.mapPuzzleAnswerMode.displayName
+            return String(localized: "\(region) · \(rounds) rounds · \(mode)", bundle: .module)
         case .pinDrop:
             let pinDrop = config.pinDrop
             let map = pinDrop.showsBorders

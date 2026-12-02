@@ -63,6 +63,7 @@ private extension LocalMultiplayerFlowView {
             MapPuzzleScreen(
                 continent: coordinator.activeMapPuzzleContinent,
                 questionCount: .ten,
+                answerMode: coordinator.activeMapPuzzleAnswerMode,
                 match: coordinator,
                 matchRounds: coordinator.mapPuzzleRounds
             )

@@ -45,6 +45,8 @@ extension PeerMessage {
         /// Nil for the whole world.
         public let mapPuzzleContinent: Country.Continent?
         public let mapPuzzleQuestionCount: QuestionCount
+        /// Whether Map Puzzle's names are picked or typed, the same for every phone.
+        public let mapPuzzleAnswerMode: QuizAnswerMode
         public let wordSearchTheme: WordSearchTheme
         /// Whether Speed Run shows the map, so every phone races with the same help.
         public let speedRunShowsMap: Bool

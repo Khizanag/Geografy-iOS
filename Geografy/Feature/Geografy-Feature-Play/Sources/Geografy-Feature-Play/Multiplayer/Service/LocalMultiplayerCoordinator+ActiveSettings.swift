@@ -35,6 +35,10 @@ extension LocalMultiplayerCoordinator {
     var activeMapPuzzleContinent: Country.Continent? {
         isHost ? mapPuzzleContinent : room?.config.mapPuzzleContinent
     }
+
+    var activeMapPuzzleAnswerMode: QuizAnswerMode {
+        isHost ? mapPuzzleAnswerMode : room?.config.mapPuzzleAnswerMode ?? mapPuzzleAnswerMode
+    }
 }
 
 // MARK: - Preset
@@ -49,9 +53,10 @@ extension LocalMultiplayerCoordinator {
             self.difficulty = difficulty
             questionCount = count
             comparisonMetric = metric
-        case let .mapPuzzle(continent, count):
+        case let .mapPuzzle(continent, count, answerMode):
             mapPuzzleContinent = continent
             mapPuzzleQuestionCount = count
+            mapPuzzleAnswerMode = answerMode
         case .pinDrop(let configuration):
             pinDropConfiguration = configuration
         case let .speedRun(region, showsMap):
@@ -77,6 +82,7 @@ extension LocalMultiplayerCoordinator {
             comparisonMetric: comparisonMetric,
             mapPuzzleContinent: mapPuzzleContinent,
             mapPuzzleQuestionCount: mapPuzzleQuestionCount,
+            mapPuzzleAnswerMode: mapPuzzleAnswerMode,
             wordSearchTheme: wordSearchTheme,
             speedRunShowsMap: speedRunShowsMap
         )

@@ -39,6 +39,7 @@ struct XPRulesTests {
         #expect(XPRules.pinDrop(rounds: 10, averageAccuracy: 0) == 20)
         #expect(XPRules.pinDrop(rounds: 10, averageAccuracy: 1) == 40)
         #expect(XPRules.mapPuzzle(questions: 10, correct: 7) == 34)
+        #expect(XPRules.mapPuzzle(questions: 10, correct: 7, isTyping: true) == 51)
         #expect(XPRules.wordSearch(wordsFound: 8, foundAll: true) == 34)
         #expect(XPRules.wordSearch(wordsFound: 3, foundAll: false) == 9)
     }

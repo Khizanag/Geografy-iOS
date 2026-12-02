@@ -7,6 +7,7 @@ struct MapPuzzleSummaryView: View {
     // MARK: - Properties
     let correctCount: Int
     let questionCount: Int
+    let xpEarned: Int
     let onPlayAgain: () -> Void
     let onDone: () -> Void
 
@@ -18,7 +19,7 @@ struct MapPuzzleSummaryView: View {
         GameResultLayout(
             title: Text(summaryTitle),
             message: Text("You got \(correctCount) out of \(questionCount) correct"),
-            xpEarned: XPRules.mapPuzzle(questions: questionCount, correct: correctCount),
+            xpEarned: xpEarned,
             primaryAction: .playAgain { onPlayAgain() },
             onDone: onDone,
             hero: {

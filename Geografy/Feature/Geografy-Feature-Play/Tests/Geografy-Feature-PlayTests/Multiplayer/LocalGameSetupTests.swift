@@ -54,7 +54,20 @@ struct LocalGameSetupTests {
         #expect(decoded.config.speedRunShowsMap == showsMap)
     }
 
-    static func config(game: LocalGame, speedRunShowsMap: Bool = false) -> PeerMessage.MatchConfig {
+    @Test("The host's Map Puzzle answer mode reaches every phone in the room", arguments: MapPuzzleRules.answerModes)
+    func mapPuzzleAnswerModeRoundTrip(answerMode: QuizAnswerMode) throws {
+        let config = Self.config(game: .mapPuzzle, mapPuzzleAnswerMode: answerMode)
+
+        let decoded = try RoomTests.roundTrip(RoomTests.room(config: config, content: .game(.mapPuzzle(rounds: []))))
+
+        #expect(decoded.config.mapPuzzleAnswerMode == answerMode)
+    }
+
+    static func config(
+        game: LocalGame,
+        speedRunShowsMap: Bool = false,
+        mapPuzzleAnswerMode: QuizAnswerMode = .multipleChoice
+    ) -> PeerMessage.MatchConfig {
         PeerMessage.MatchConfig(
             game: game,
             pinDrop: PinDropConfiguration(region: .world),
@@ -65,6 +78,7 @@ struct LocalGameSetupTests {
             comparisonMetric: .population,
             mapPuzzleContinent: nil,
             mapPuzzleQuestionCount: .ten,
+            mapPuzzleAnswerMode: mapPuzzleAnswerMode,
             wordSearchTheme: .countries,
             speedRunShowsMap: speedRunShowsMap
         )

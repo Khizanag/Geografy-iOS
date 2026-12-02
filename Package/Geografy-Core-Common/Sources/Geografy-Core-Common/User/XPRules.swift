@@ -58,8 +58,10 @@ public enum XPRules {
     }
 
     /// 2 a question for playing, 2 more for each right answer.
-    public static func mapPuzzle(questions: Int, correct: Int) -> Int {
-        questions * 2 + max(correct, 0) * 2
+    /// Typed names earn half as much again, as a typed quiz does.
+    public static func mapPuzzle(questions: Int, correct: Int, isTyping: Bool = false) -> Int {
+        let earned = questions * 2 + max(correct, 0) * 2
+        return isTyping ? earned * 3 / 2 : earned
     }
 
     /// 2 a card, up to 40 for a session.
