@@ -59,10 +59,9 @@ private extension LocalMultiplayerLobbyScreen {
             let map = pinDrop.showsBorders
                 ? String(localized: "Borders", bundle: .module)
                 : String(localized: "Coastlines only", bundle: .module)
-            return String(
-                localized: "\(pinDrop.region.displayName) · \(pinDrop.roundCount) rounds · \(map)",
-                bundle: .module
-            )
+            let rounds = pinDrop.roundCount.map { String(localized: "\($0) rounds", bundle: .module) }
+                ?? String(localized: "Every country", bundle: .module)
+            return String(localized: "\(pinDrop.region.displayName) · \(rounds) · \(map)", bundle: .module)
         case .speedRun:
             let map = config.speedRunShowsMap
                 ? String(localized: "With map", bundle: .module)

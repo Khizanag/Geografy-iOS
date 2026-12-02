@@ -35,7 +35,7 @@ private extension PinDropSettingsSections {
                         "Rounds",
                         selection: roundOption,
                         options: PinDropConfiguration.roundCounts.map(RoundOption.init)
-                    ) { "\($0.count)" }
+                    ) { $0.title }
                     Divider()
                     bordersToggle
                 }
@@ -66,11 +66,15 @@ private extension PinDropSettingsSections {
 
 // MARK: - Round Option
 private extension PinDropSettingsSections {
-    /// A round count as a picker option, which needs to be identifiable.
+    /// A round count as a picker option, which needs to be identifiable. No count is All.
     struct RoundOption: Hashable, Identifiable {
-        let count: Int
+        let count: Int?
 
-        var id: Int { count }
+        var id: Int? { count }
+
+        var title: String {
+            count.map(String.init) ?? String(localized: "All", bundle: .module)
+        }
     }
 
     var roundOption: Binding<RoundOption> {

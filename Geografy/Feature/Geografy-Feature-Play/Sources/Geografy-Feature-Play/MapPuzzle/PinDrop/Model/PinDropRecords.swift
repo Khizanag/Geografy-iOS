@@ -21,9 +21,10 @@ struct PinDropRecords {
         return true
     }
 
-    /// Games without borders are harder, so they keep a record of their own.
+    /// Games without borders are harder, so they keep a record of their own, as does finding every country.
     private func key(for configuration: PinDropConfiguration) -> String {
         let base = "pinDrop.best.\(configuration.region.rawValue).all"
-        return "\(base).\(configuration.roundCount)" + (configuration.showsBorders ? "" : ".noBorders")
+        let rounds = configuration.roundCount.map(String.init) ?? "every"
+        return "\(base).\(rounds)" + (configuration.showsBorders ? "" : ".noBorders")
     }
 }

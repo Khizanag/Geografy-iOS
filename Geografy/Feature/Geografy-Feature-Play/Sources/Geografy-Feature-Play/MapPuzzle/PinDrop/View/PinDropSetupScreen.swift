@@ -10,7 +10,8 @@ public struct PinDropSetupScreen: View {
     @Environment(\.locale) private var locale
 
     @AppStorage("pinDrop_region") private var region: QuizRegion = .europe
-    @AppStorage("pinDrop_roundCount") private var roundCount = 10
+    /// 0 stands for All, since a stored nil reads the same as nothing stored.
+    @AppStorage("pinDrop_roundCount") private var storedRoundCount = 10
     @AppStorage("pinDrop_showsBorders") private var showsBorders = true
 
     // MARK: - Init
@@ -35,7 +36,11 @@ public struct PinDropSetupScreen: View {
 // MARK: - Subviews
 private extension PinDropSetupScreen {
     var configuration: PinDropConfiguration {
-        PinDropConfiguration(region: region, roundCount: roundCount, showsBorders: showsBorders)
+        PinDropConfiguration(
+            region: region,
+            roundCount: storedRoundCount > 0 ? storedRoundCount : nil,
+            showsBorders: showsBorders
+        )
     }
 
     var configurationBinding: Binding<PinDropConfiguration> {
@@ -43,7 +48,7 @@ private extension PinDropSetupScreen {
             configuration
         } set: { new in
             region = new.region
-            roundCount = new.roundCount
+            storedRoundCount = new.roundCount ?? 0
             showsBorders = new.showsBorders
         }
     }
@@ -74,11 +79,7 @@ private extension PinDropSetupScreen {
         // Facts take plain text, so it's looked up in the chosen language here.
         var facts = [
             GameIntroHeader.Fact(region.displayName, systemImage: "globe", showing: SetupSection.region),
-            GameIntroHeader.Fact(
-                String(localized: "\(roundCount) rounds", in: locale),
-                systemImage: "list.number",
-                showing: SetupSection.game
-            ),
+            GameIntroHeader.Fact(roundsText, systemImage: "list.number", showing: SetupSection.game),
             GameIntroHeader.Fact(String(localized: "Bonus for speed", in: locale), systemImage: "bolt.fill"),
         ]
         let best = PinDropRecords().best(for: configuration)
@@ -88,6 +89,13 @@ private extension PinDropSetupScreen {
             facts.append(fact)
         }
         return facts
+    }
+
+    var roundsText: String {
+        guard let roundCount = configuration.roundCount else {
+            return String(localized: "Every country", in: locale)
+        }
+        return String(localized: "\(roundCount) rounds", in: locale)
     }
 
     var startButton: some View {

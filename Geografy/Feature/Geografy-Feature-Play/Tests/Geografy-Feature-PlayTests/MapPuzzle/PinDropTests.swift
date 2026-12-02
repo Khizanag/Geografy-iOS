@@ -254,7 +254,13 @@ struct PinDropGameTests {
             Country.sample(code: "FJ", area: 18_274, continent: .oceania),
             Country.sample(code: "WS", area: 2_842, continent: .oceania),
         ]
-        let places = [("ES", -3.7, 40.4), ("MC", 7.4, 43.7), ("JP", 139.7, 35.7), ("FJ", 178, -17.8), ("WS", -172.5, -13.6)]
+        let places = [
+            ("ES", -3.7, 40.4),
+            ("MC", 7.4, 43.7),
+            ("JP", 139.7, 35.7),
+            ("FJ", 178, -17.8),
+            ("WS", -172.5, -13.6),
+        ]
         let shapes = places.map { code, longitude, latitude in
             let point = MapProjection.project(longitude: longitude, latitude: latitude)
             return CountryShape(
@@ -266,12 +272,19 @@ struct PinDropGameTests {
         #expect(Set(rounds(in: .europe, countries: countries, shapes: shapes)) == ["ES", "MC"])
         #expect(rounds(in: .oceania, countries: countries, shapes: shapes) == ["FJ"])
         #expect(rounds(in: .world, countries: countries, shapes: shapes).count == countries.count)
+        #expect(rounds(in: .world, roundCount: 2, countries: countries, shapes: shapes).count == 2)
+        #expect(rounds(in: .world, roundCount: nil, countries: countries, shapes: shapes).count == countries.count)
     }
 
-    private func rounds(in region: QuizRegion, countries: [Country], shapes: [CountryShape]) -> [String] {
+    private func rounds(
+        in region: QuizRegion,
+        roundCount: Int? = 10,
+        countries: [Country],
+        shapes: [CountryShape]
+    ) -> [String] {
         var generator = SystemRandomNumberGenerator()
         return PinDropGame.makeRounds(
-            for: PinDropConfiguration(region: region),
+            for: PinDropConfiguration(region: region, roundCount: roundCount),
             countries: countries,
             shapes: shapes,
             using: &generator
@@ -298,6 +311,14 @@ struct PinDropRecordsTests {
         #expect(records.best(for: configuration) == 500)
         #expect(records.best(for: PinDropConfiguration(region: .asia)) == 0)
         #expect(records.best(for: PinDropConfiguration(showsBorders: false)) == 0)
+        #expect(records.best(for: PinDropConfiguration(roundCount: nil)) == 0)
+    }
+
+    @Test("All, finding every country, reaches another phone as All")
+    func allRoundTrip() throws {
+        let configuration = PinDropConfiguration(region: .asia, roundCount: nil, showsBorders: false)
+        let data = try JSONEncoder().encode(configuration)
+        #expect(try JSONDecoder().decode(PinDropConfiguration.self, from: data) == configuration)
     }
 }
 

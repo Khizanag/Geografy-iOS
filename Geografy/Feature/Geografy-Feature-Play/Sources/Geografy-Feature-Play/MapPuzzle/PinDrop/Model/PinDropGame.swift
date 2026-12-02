@@ -6,16 +6,18 @@ import Observation
 /// How a Pin Drop game is set up.
 public struct PinDropConfiguration: Hashable, Codable, Sendable {
     public var region: QuizRegion
-    public var roundCount: Int
+    /// How many of the region's countries to find; nil finds every one.
+    public var roundCount: Int?
     /// Whether countries are outlined and tinted apart; without, only coastlines show.
     /// With borders the player picks a whole country; without, they drop a pin.
     public var showsBorders: Bool
 
-    public static let roundCounts = [5, 10, 15]
+    /// The counts offered, nil standing for All: every country in the region.
+    public static let roundCounts: [Int?] = [5, 10, 15, nil]
 
     public init(
         region: QuizRegion = .europe,
-        roundCount: Int = 10,
+        roundCount: Int? = 10,
         showsBorders: Bool = true
     ) {
         self.region = region
@@ -172,6 +174,8 @@ extension PinDropGame {
             guard let shape = shapesByCode[country.code], shape.boundingBox.intersects(regionRect) else { return nil }
             return Round(country: country, shape: shape)
         }
-        return Array(candidates.shuffled(using: &generator).prefix(configuration.roundCount))
+        let shuffled = candidates.shuffled(using: &generator)
+        guard let roundCount = configuration.roundCount else { return shuffled }
+        return Array(shuffled.prefix(roundCount))
     }
 }

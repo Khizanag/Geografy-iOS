@@ -62,15 +62,28 @@ struct PinDropPromptCard: View {
         }
     }
 
+    /// A dash per round while they fit; a game of every country in a region has too many, so they close into one
+    /// strip, a slice per round.
     private var progressDots: some View {
-        HStack(spacing: DesignSystem.Spacing.xxs) {
-            ForEach(0..<roundCount, id: \.self) { index in
-                Capsule()
-                    .fill(dotColor(at: index))
-                    .frame(height: 5)
-                    .frame(maxWidth: index == roundIndex ? .infinity : nil)
-                    .frame(width: index == roundIndex ? nil : 14)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DesignSystem.Spacing.xxs) {
+                ForEach(0..<roundCount, id: \.self) { index in
+                    Capsule()
+                        .fill(dotColor(at: index))
+                        .frame(height: 5)
+                        .frame(maxWidth: index == roundIndex ? .infinity : nil)
+                        .frame(width: index == roundIndex ? nil : 14)
+                }
             }
+            HStack(spacing: 0) {
+                ForEach(0..<roundCount, id: \.self) { index in
+                    Rectangle()
+                        .fill(dotColor(at: index))
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 5)
+            .clipShape(.capsule)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy, value: roundIndex)
