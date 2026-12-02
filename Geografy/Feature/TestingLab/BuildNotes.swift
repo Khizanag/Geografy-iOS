@@ -21,25 +21,26 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            barPressShade,
+            pinDropAll,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var barPressShade: BuildNote {
+    var pinDropAll: BuildNote {
         BuildNote(
-            commit: "c631862b",
-            title: "No Shade Behind the Start Bar",
+            commit: "b7fa5fee",
+            title: "Pin Drop Can Ask Every Country",
             howToTest: """
-                Open Speed Run's setup, scroll so a region card sits behind the bottom buttons, then press and \
-                hold Multiplayer: the card behind the buttons stays as bright as before, with no dark band.
+                Open Pin Drop and pick All under Rounds: the header says Every country, and Europe plays all 45. \
+                The dashes under the country fold into one strip that still colors each round. In multiplayer, \
+                both phones need this build.
                 """,
-            systemImage: "rectangle.bottomhalf.inset.filled",
-            color: DesignSystem.Color.blue
+            systemImage: "mappin.and.ellipse",
+            color: DesignSystem.Color.orange
         ) {
-            go.open(.speedRun)
+            go.open(.pinDrop)
         }
     }
 }
