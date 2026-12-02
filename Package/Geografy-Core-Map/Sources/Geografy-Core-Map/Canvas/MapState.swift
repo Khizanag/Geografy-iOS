@@ -76,12 +76,26 @@ public extension MapState {
         return CGPoint(x: wrapping ? wrappedX : mapX, y: (screenPoint.y - originY) / scale)
     }
 
-    /// The smallest country under a map point, so a tap on an enclave or a small island picks it over its
-    /// surroundings.
+    /// The country under a map point. A country shown as a dot comes first, caught by a tap beside its dot, since its
+    /// own outline is too small to tap; then the smallest country there, so an enclave or a small island wins over
+    /// its surroundings.
     func shape(at mapPoint: CGPoint) -> CountryShape? {
-        countryShapes
+        tinyShape(near: mapPoint) ?? countryShapes
             .filter { $0.contains(mapPoint) }
             .min { $0.boundingBox.width * $0.boundingBox.height < $1.boundingBox.width * $1.boundingBox.height }
+    }
+
+    /// The country whose dot is nearest the point, within a touch target's reach.
+    private func tinyShape(near mapPoint: CGPoint) -> CountryShape? {
+        let reach = TinyCountryMarker.hitRadius / scale
+        return countryShapes
+            .compactMap { shape -> (shape: CountryShape, distance: CGFloat)? in
+                guard let center = TinyCountryMarker.center(of: shape, scale: scale) else { return nil }
+                let distance = hypot(center.x - mapPoint.x, center.y - mapPoint.y)
+                return distance <= reach ? (shape, distance) : nil
+            }
+            .min { $0.distance < $1.distance }?
+            .shape
     }
 
     /// Keeps the offset within one copy of a world that repeats sideways, so panning never runs out of map.

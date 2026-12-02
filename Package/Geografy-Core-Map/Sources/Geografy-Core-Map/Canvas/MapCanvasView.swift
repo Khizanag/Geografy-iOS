@@ -22,6 +22,9 @@ public struct MapCanvasView: View {
     public var wrapsHorizontally: Bool = true
     /// Outlines every country in this color, a hairline at any zoom; nil leaves borders to the fills.
     public var borderColor: Color?
+    /// Puts a dot on each country too small to see once zoomed in. Only for maps that pick countries with
+    /// `MapState.shape(at:)`, which takes a tap beside a dot as a tap on its country.
+    public var marksTinyCountries: Bool
     /// Draws only the selected country and the capital pin, for `MapViewport`'s selection layer, so a tap
     /// redraws one country instead of the whole map.
     var drawsOnlySelection = false
@@ -43,7 +46,8 @@ public struct MapCanvasView: View {
         densityData: [String: Double] = [:],
         showDensityOverlay: Bool = false,
         wrapsHorizontally: Bool = true,
-        borderColor: Color? = nil
+        borderColor: Color? = nil,
+        marksTinyCountries: Bool = false
     ) {
         self.countryShapes = countryShapes
         self.scale = scale
@@ -59,6 +63,7 @@ public struct MapCanvasView: View {
         self.showDensityOverlay = showDensityOverlay
         self.wrapsHorizontally = wrapsHorizontally
         self.borderColor = borderColor
+        self.marksTinyCountries = marksTinyCountries
     }
 
     // MARK: - Body
@@ -77,6 +82,10 @@ public struct MapCanvasView: View {
                 } else {
                     drawWorldOutline(in: &transformedContext)
                     drawAllCountries(in: &transformedContext, transform: transform, visibleRect: visibleRect)
+                }
+
+                if marksTinyCountries {
+                    drawTinyCountryMarkers(in: &context, transform: transform, visibleRect: visibleRect)
                 }
 
                 if showLabels, !drawsOnlySelection {
@@ -196,6 +205,30 @@ private extension MapCanvasView {
                 )
             }
         }
+    }
+
+    /// The dots sit above every fill, so a neighbour never covers them; the selection layer rings the selected one.
+    func drawTinyCountryMarkers(in context: inout GraphicsContext, transform: CGAffineTransform, visibleRect: CGRect) {
+        let reach = visibleRect.insetBy(dx: -TinyCountryMarker.radius, dy: -TinyCountryMarker.radius)
+        for shape in countryShapes where !drawsOnlySelection || shape.id == selectedCountryCode {
+            guard let center = TinyCountryMarker.center(of: shape, scale: scale) else { continue }
+            let point = center.applying(transform)
+            guard reach.contains(point) else { continue }
+            if drawsOnlySelection {
+                let ring = TinyCountryMarker.path(at: point, radius: TinyCountryMarker.radius + 2)
+                context.stroke(ring, with: .color(DesignSystem.Color.onAccent), lineWidth: 2)
+            } else {
+                let dot = TinyCountryMarker.path(at: point)
+                context.fill(dot, with: .color(markerColor(for: shape)))
+                context.stroke(dot, with: .color(DesignSystem.Color.textPrimary.opacity(0.7)), lineWidth: 1)
+            }
+        }
+    }
+
+    func markerColor(for shape: CountryShape) -> Color {
+        if showDensityOverlay, let density = densityData[shape.id] { return densityHeatmapColor(for: density) }
+        if let travelStatus = travelStatuses[shape.id] { return travelStatus.color }
+        return highlightedCodes.contains(shape.id) ? highlightColor : shape.color
     }
 
     func drawLabels(
@@ -331,6 +364,7 @@ extension MapCanvasView: @MainActor Equatable {
             && lhs.travelStatuses == rhs.travelStatuses
             && lhs.densityData == rhs.densityData
             && lhs.drawsOnlySelection == rhs.drawsOnlySelection
+            && lhs.marksTinyCountries == rhs.marksTinyCountries
             && drawSameShapes(lhs.countryShapes, rhs.countryShapes)
     }
 

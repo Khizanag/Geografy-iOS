@@ -105,8 +105,6 @@ private extension ContinentOutlineView {
     /// whole world anything about Guyana's size.
     static let tinyCountrySize: CGFloat = 14
     static let markerRadius: CGFloat = 12
-    /// Small enough that neighbours such as Monaco, San Marino, and the Vatican keep their own marks.
-    static let smallMarkerRadius: CGFloat = 4
 
     func drawMarkerIfTiny(
         _ countryPath: CGPath,
@@ -145,8 +143,7 @@ private extension ContinentOutlineView {
             return
         }
         guard CGRect(origin: .zero, size: size).contains(center) else { return }
-        let radius = Self.smallMarkerRadius
-        let circle = Path(ellipseIn: CGRect(origin: center, size: .zero).insetBy(dx: -radius, dy: -radius))
+        let circle = TinyCountryMarker.path(at: center)
         switch marker.style {
         case .ring: context.stroke(circle, with: .color(marker.color), lineWidth: 1.5)
         case .dot: context.fill(circle, with: .color(marker.color))

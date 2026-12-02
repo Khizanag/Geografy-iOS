@@ -43,6 +43,22 @@ struct MapStateViewportTests {
         #expect(state.shape(at: CGPoint(x: 500, y: 500)) == nil)
     }
 
+    @Test("Zoomed in, a tap beside a country too small to see picks it by its dot")
+    func tinyCountryByItsDot() {
+        let state = MapState()
+        state.countryShapes = [
+            Self.square(id: "ITALY", CGRect(x: 0, y: 0, width: 200, height: 200)),
+            Self.square(id: "VATICAN", CGRect(x: 100, y: 100, width: 0.1, height: 0.1)),
+        ]
+        state.scale = 2
+
+        #expect(state.shape(at: CGPoint(x: 105, y: 105))?.id == "VATICAN")
+        #expect(state.shape(at: CGPoint(x: 150, y: 150))?.id == "ITALY")
+
+        state.scale = 0.5
+        #expect(state.shape(at: CGPoint(x: 101, y: 101))?.id == "ITALY")
+    }
+
     @Test("Wrapping keeps the offset within one copy of the world, gesture start included")
     func wrapKeepsOneCopy() {
         let state = MapState()
@@ -59,7 +75,12 @@ struct MapStateViewportTests {
     func centerOnBounds() {
         let state = MapState()
         state.scale = 2
-        let bounds = CGRect(x: MapProjection.mapWidth / 2 + 100, y: MapProjection.mapHeight / 2, width: 0.5, height: 0.5)
+        let bounds = CGRect(
+            x: MapProjection.mapWidth / 2 + 100,
+            y: MapProjection.mapHeight / 2,
+            width: 0.5,
+            height: 0.5
+        )
 
         state.center(on: bounds)
 

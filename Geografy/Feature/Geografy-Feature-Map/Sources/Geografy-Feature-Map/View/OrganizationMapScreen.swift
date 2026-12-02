@@ -111,7 +111,8 @@ private extension OrganizationMapScreen {
                     showLabels: mapState.showLabels,
                     canvasSize: canvasSize,
                     capitalPoint: selectedCapitalPoint,
-                    wrapsHorizontally: wrapsWorld
+                    wrapsHorizontally: wrapsWorld,
+                    marksTinyCountries: true
                 )
             }
         )

@@ -68,6 +68,10 @@ At the owner's word, Give Up ends a game on its results, never back at the start
 
 At the owner's word, every game draws a region's countries from the one shared rule, `QuizRegion.filter`, and every region tile counts that same set, so Africa is 54 countries in Quiz, Speed Run, Map Puzzle, and Pin Drop alike. A game never narrows the set with a size or difficulty filter of its own. It leaves out only a country it can't physically ask, and says why where it does: Pin Drop's Oceania map can't reach Samoa and Tonga across the date line. A game is also named, drawn, and described in the same words wherever it's listed, the Play tab and a room's game picker alike. From Pin Drop, whose Large setting made Africa 47 countries beside Speed Run's 54.
 
+### Article 111: every country shows on the map
+
+At the owner's word, a country too small to see at the map's zoom shows as a dot in its own color, outlined against its neighbour, so the Vatican beside Rome, San Marino, and Monaco can be seen and tapped like any other; a tap beside the dot reaches it, and a selected one is ringed. Dots show from about a continent's zoom in, never across the whole world, where dozens would crowd it. Pin Drop draws none, since a dot would point at the answer. From the World Map, where Italy zoomed to fill the screen showed no Vatican.
+
 ## Exceptions
 
 ### Articles 2 and 4: the zoom viewer covers the screen with a blur

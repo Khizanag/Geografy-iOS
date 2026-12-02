@@ -178,7 +178,8 @@ private extension MapScreen {
                     canvasSize: canvasSize,
                     capitalPoint: selectedCapitalPoint,
                     highlightedCodes: showsVisitedCountries ? travelService.visitedCodes : [],
-                    wrapsHorizontally: wrapsWorld
+                    wrapsHorizontally: wrapsWorld,
+                    marksTinyCountries: true
                 )
             }
         )
