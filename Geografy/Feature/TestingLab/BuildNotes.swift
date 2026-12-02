@@ -21,27 +21,26 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            mapPuzzleTyping,
+            countsBelowWhatThereIs,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var mapPuzzleTyping: BuildNote {
+    var countsBelowWhatThereIs: BuildNote {
         BuildNote(
-            commit: "6cb2b7c4",
-            title: "Type the Name in Map Puzzle",
+            commit: "145759f9",
+            title: "Only Counts That Change Something",
             howToTest: """
-                Open Map Puzzle and set Answer Mode to Typing under Game. Each round, type the highlighted \
-                country's name: "czechia", "turkiye", and names without accents count. A wrong name turns red and \
-                the right one shows under the map. Typing pays 1.5× XP. Open a Multiplayer room from setup: the \
-                lobby says Typing and every phone plays it.
+                Open Flashcards and pick South America: Cards no longer offers 20 when fewer are due, and with 10 \
+                or fewer due it just says All Due. In Pin Drop, pick 15 rounds in Europe, then South America: 15 \
+                goes and All is picked; back in Europe, 15 is picked again.
                 """,
-            systemImage: "keyboard",
+            systemImage: "slider.horizontal.3",
             color: DesignSystem.Color.purple
         ) {
-            go.open(.mapPuzzle)
+            go.open(.srsStudy)
         }
     }
 }
