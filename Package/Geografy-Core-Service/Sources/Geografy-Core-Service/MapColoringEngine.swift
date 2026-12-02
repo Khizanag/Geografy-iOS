@@ -8,9 +8,9 @@ import SwiftUI
 /// 1. **Borders** come from the outlines, and from the land-border data for borders too short to see.
 /// 2. **Order** follows DSatur: the country whose neighbors already use the most colors goes next,
 ///    so the hardest corners are settled while choices remain.
-/// 3. **Choice**: never a color a neighbor has. Of those left, one that looks different enough from the
-///    neighbors' colors, then one not used by countries a short sea crossing away, then one not used two
-///    borders out, and finally the one used least, so the colors spread evenly over the map.
+/// 3. **Choice**: never a color a neighbor has, nor, while another is left, one a country a short sea
+///    crossing away has. Of those left, one that looks different enough from the neighbors' colors, then
+///    one not used two borders out, and finally the one used least, so the colors spread evenly over the map.
 ///    "Different enough" is the palette's typical spacing: past it, more contrast isn't chased, or the same
 ///    two most different colors would repeat across the map like a checkerboard.
 ///
@@ -97,7 +97,10 @@ private extension MapColoringEngine {
         let secondRingColors = secondRing(of: code, adjacency: adjacency).compactMap { assigned[$0] }
 
         let free = (0..<colorCount).filter { !neighborColors.contains($0) }
-        let candidates = free.isEmpty ? Array(0..<colorCount) : free
+        // A coast across the sea in the same color reads as the same country, so it rules a color out
+        // as long as another is left.
+        let clear = free.filter { !nearbyColors.contains($0) }
+        let candidates = clear.isEmpty ? (free.isEmpty ? Array(0..<colorCount) : free) : clear
         // Compared with the colors close by: neighbors first, or the nearby coasts for an island.
         let contrastColors = neighborColors.isEmpty ? nearbyColors : neighborColors
 

@@ -116,18 +116,70 @@ private extension MapAdjacency {
             }
         }
 
+        let land = LandIndex(shapes: shapes)
         var nearby: [String: Set<String>] = [:]
         for (cell, entries) in grid {
             let around = cell.surrounding.flatMap { grid[$0] ?? [] }
             for entry in entries {
                 for other in around where other.code != entry.code {
-                    guard hypot(other.point.x - entry.point.x, other.point.y - entry.point.y) <= nearbyDistance,
-                          neighbors[entry.code]?.contains(other.code) != true else { continue }
+                    guard nearby[entry.code]?.contains(other.code) != true,
+                          neighbors[entry.code]?.contains(other.code) != true,
+                          hypot(other.point.x - entry.point.x, other.point.y - entry.point.y) <= nearbyDistance,
+                          crossesOpenWater(from: entry, to: other, land: land) else { continue }
                     nearby[entry.code, default: []].insert(other.code)
+                    nearby[other.code, default: []].insert(entry.code)
                 }
             }
         }
         return nearby
+    }
+
+    /// Whether the crossing's middle is clear of any third country. Two countries with land between them,
+    /// such as Austria and France either side of Switzerland, are kept apart by the rule two borders out,
+    /// and counting them here too would leave too few colors for the coasts that face each other.
+    static func crossesOpenWater(
+        from entry: (code: String, point: CGPoint),
+        to other: (code: String, point: CGPoint),
+        land: LandIndex
+    ) -> Bool {
+        let middle = CGPoint(x: (entry.point.x + other.point.x) / 2, y: (entry.point.y + other.point.y) / 2)
+        return !land.areas(at: middle).contains { area in
+            area.code != entry.code && area.code != other.code && area.bounds.contains(middle)
+                && area.path.contains(middle)
+        }
+    }
+
+    /// One polygon of a country, with its bounds worked out once for the many crossings checked against it.
+    struct LandArea {
+        let code: String
+        let bounds: CGRect
+        let path: CGPath
+    }
+
+    /// Every polygon filed under the grid cells its bounds cover, so a point is only tested against the few
+    /// that could hold it rather than every coast on Earth.
+    struct LandIndex {
+        static let cellSize: CGFloat = 64
+        private var cells: [GridCell: [LandArea]] = [:]
+
+        init(shapes: [CountryShape]) {
+            let areas = shapes.flatMap { shape in
+                shape.polygons.map { LandArea(code: shape.id, bounds: $0.boundingBoxOfPath, path: $0) }
+            }
+            for area in areas where !area.bounds.isNull && !area.bounds.isInfinite {
+                let low = GridCell(area.bounds.origin, size: Self.cellSize)
+                let high = GridCell(CGPoint(x: area.bounds.maxX, y: area.bounds.maxY), size: Self.cellSize)
+                for column in low.column...high.column {
+                    for row in low.row...high.row {
+                        cells[GridCell(column: column, row: row), default: []].append(area)
+                    }
+                }
+            }
+        }
+
+        func areas(at point: CGPoint) -> [LandArea] {
+            cells[GridCell(point, size: Self.cellSize)] ?? []
+        }
     }
 
     struct GridCell: Hashable {

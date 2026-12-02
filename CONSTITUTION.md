@@ -72,6 +72,10 @@ At the owner's word, every game draws a region's countries from the one shared r
 
 At the owner's word, a country too small to see at the map's zoom shows as a dot in its own color, outlined against its neighbour, so the Vatican beside Rome, San Marino, and Monaco can be seen and tapped like any other; a tap beside the dot reaches it, and a selected one is ringed. Dots show from about a continent's zoom in, never across the whole world, where dozens would crowd it. Pin Drop draws none, since a dot would point at the answer. From the World Map, where Italy zoomed to fill the screen showed no Vatican.
 
+### Article 112: countries facing each other across the sea differ in color
+
+At the owner's word, two countries whose coasts face each other across a short stretch of open sea never share a color while another is left, since the same color across a strait reads as one country. The rule outranks contrast with the land neighbours: a coast across the sea in the same color is worse than a neighbour in a softer shade. Countries with a third country's land between them don't count; the land rule two borders out keeps those apart. From the World Map, where Norway and Denmark shared a color across the Skagerrak.
+
 ## Exceptions
 
 ### Articles 2 and 4: the zoom viewer covers the screen with a blur

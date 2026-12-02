@@ -83,6 +83,21 @@ struct MapColoringEngineTests {
         #expect(assignment["A"] != assignment["B"])
     }
 
+    @Test("A coast across the sea keeps its own color even when that color would stand out more on land")
+    func nearbyOutranksContrast() {
+        // Colors 0 and 2 look alike; 1 stands out from both. C takes 0, B takes 1, and X is left choosing
+        // between B's color and the look-alike.
+        let distances: [[Double]] = [[0, 0.3, 0.01], [0.3, 0, 0.3], [0.01, 0.3, 0]]
+        let adjacency = MapAdjacency(
+            neighbors: ["C": ["B", "X"], "B": ["C"], "X": ["C"]],
+            nearby: ["B": ["X"], "X": ["B"]]
+        )
+        let assignment = MapColoringEngine.assign(codes: ["B", "C", "X"], adjacency: adjacency, distances: distances)
+
+        #expect(assignment["B"] == 1)
+        #expect(assignment["X"] != assignment["B"])
+    }
+
     @Test("Colors spread evenly instead of piling onto a few")
     func balanced() {
         let (codes, adjacency) = grid()
