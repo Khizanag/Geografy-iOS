@@ -21,23 +21,23 @@ struct BuildNotes {
 
     var current: [BuildNote] {
         [
-            tinyCountryDots,
+            seaNeighborColors,
         ]
     }
 }
 
 // MARK: - Notes
 private extension BuildNotes {
-    var tinyCountryDots: BuildNote {
+    var seaNeighborColors: BuildNote {
         BuildNote(
-            commit: "9bb2233e",
-            title: "Tiny Countries Show as Dots",
+            commit: "52424a2f",
+            title: "Sea Neighbors Get Their Own Colors",
             howToTest: """
-                On the World Map, zoom in on Italy: the Vatican, San Marino, Monaco, and Liechtenstein show as \
-                small dots in their own colors. Tap beside the Vatican's dot to select it. Zoomed out to the \
-                whole world, the dots go away.
+                On the World Map, zoom in on Scandinavia: Norway and Denmark, across the Skagerrak, now have \
+                different colors. Pick another palette from the More menu and check again; island neighbors in the \
+                Caribbean and the Mediterranean differ more often too.
                 """,
-            systemImage: "smallcircle.filled.circle",
+            systemImage: "paintpalette",
             color: DesignSystem.Color.blue
         ) {
             go.selectTab(.map)
